@@ -11,10 +11,16 @@
     const result = document.querySelector('#browser-result');
     const read = document.querySelector('#browser-read');
     const close = document.querySelector('#browser-close');
+    const batch = document.querySelector('#melon-batch');
+    const stop = document.querySelector('#melon-stop');
+    let running = false, stopped = false;
+    const startPayload = value => value.startsWith('sample:')
+        ? {action:'start', sample_id:value.slice(7)} : {action:'start', source_id:value};
     let active = false, polling = false, busy = false, chain = Promise.resolve(), dragging = false, lastMove = 0;
     function filter() {
         product.replaceChildren(...options.filter(option => option.dataset.site === site.value).map(option => option.cloneNode(true)));
         document.querySelector('#browser-open').disabled = !product.options.length;
+        batch.disabled = !active || site.value !== 'Melonbooks';
     }
     site.addEventListener('change', filter);
     filter();
@@ -54,8 +60,9 @@
         busy = true; active = false; read.disabled = true; result.hidden = true;
         status.textContent = '正在開啟 AWS 瀏覽器…';
         try {
-            const value = await command({action:'start', source_id:product.value});
+            const value = await command(startPayload(product.value));
             active = true; read.disabled = value.read_supported === false; close.disabled = false;
+            batch.disabled = site.value !== 'Melonbooks';
             status.textContent = (value.warning ? '載入尚未完成，請查看畫面：' : 'AWS 瀏覽器：') + value.url;
             if (value.mode === 'native') {
                 status.textContent = 'AWS Chrome（人工操作、DOM 唯讀擷取）：' + value.url;
@@ -81,6 +88,7 @@
             const value = await command({action:'read'});
             result.hidden = false;
             result.textContent = (labels[value.result.status] || value.result.status) +
+                (value.result.availability === 'preorder' ? '（可預約）' : '') +
                 (value.result.price !== undefined ? ' · 原價 ' + (value.old_price === null ? '未填' : '¥'+value.old_price) + ' → 讀取價格 ¥'+value.result.price : '') + ' · 未寫入資料庫';
             status.textContent = '目前頁面：' + value.url;
             if (value.result.reason && reasons[value.result.reason]) {
@@ -116,10 +124,56 @@
     });
     close.addEventListener('click', async () => {
         active = false;
+        batch.disabled = true;
         try { await command({action:'close'}); status.textContent = '已關閉瀏覽器，平台登入狀態保留'; }
         catch (error) { fail(error); }
         read.disabled = close.disabled = true;
         ctx.clearRect(0,0,canvas.width,canvas.height);
+    });
+    stop.addEventListener('click', () => { stopped = true; stop.disabled = true; });
+    batch.addEventListener('click', async () => {
+        if (running || busy || !active || site.value !== 'Melonbooks') return;
+        const samples = document.querySelector('#melon-batch-scope').value === 'samples';
+        const queue = options.filter(o => o.dataset.site === 'Melonbooks' && o.value.startsWith('sample:') === samples);
+        const list = document.querySelector('#melon-results');
+        const progress = document.querySelector('#melon-progress');
+        if (!queue.length) { progress.textContent = '沒有可檢查的來源'; return; }
+        running = busy = true; stopped = false; list.replaceChildren();
+        const controls = [batch, read, close, site, product, document.querySelector('#browser-open'), document.querySelector('#melon-batch-scope')];
+        controls.forEach(el => { el.disabled = true; }); stop.disabled = false;
+        let done = 0;
+        try {
+            for (const option of queue) {
+                if (stopped) break;
+                progress.textContent = `${done + 1} / ${queue.length} · ${option.textContent}`;
+                const opened = await command(startPayload(option.value));
+                status.textContent = 'AWS Chrome：' + opened.url;
+                let value;
+                for (let attempt = 0; attempt < 6; attempt++) {
+                    await new Promise(resolve => setTimeout(resolve, 5000));
+                    if (stopped) break;
+                    value = await command({action:'read'});
+                    if (value.result.status !== 'dom_pending') break;
+                }
+                if (stopped) break;
+                const parsed = value.result;
+                const item = document.createElement('li');
+                item.textContent = option.textContent + ' · ' + (labels[parsed.status] || parsed.status) +
+                    (parsed.availability === 'preorder' ? '（可預約）' : '') + (parsed.price !== undefined ? ' · ¥' + parsed.price : '');
+                list.append(item); done++;
+                if (!['available','unavailable'].includes(parsed.status)) {
+                    stopped = true;
+                    status.textContent = '已暫停，請查看商品頁並完成驗證，或使用讀取結果檢查 DOM。';
+                    break;
+                }
+            }
+            progress.textContent = `${stopped ? '已停止' : '完成'} · ${done} / ${queue.length} · 未寫入資料庫`;
+        } catch (error) { progress.textContent = '試跑中斷 · 未寫入資料庫'; fail(error); }
+        finally {
+            running = busy = false; stop.disabled = true;
+            controls.forEach(el => { el.disabled = false; });
+            frame();
+        }
     });
     function input(data) {
         if (active && !busy) command({action:'input', ...data}).then(frame).catch(fail);

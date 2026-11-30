@@ -17,6 +17,9 @@
     <label for="browser-site">平台</label>
     <select id="browser-site"><?php foreach ($groups as $name => $items): ?><option value="<?= esc($name) ?>"><?= esc($name) ?></option><?php endforeach; ?></select>
     <select id="browser-product" class="browser-product" aria-label="商品">
+        <?php foreach ($melonSamples as $id => $label): ?>
+        <option data-site="Melonbooks" value="sample:<?= esc((string)$id) ?>"><?= esc($label . ' · ' . $id) ?></option>
+        <?php endforeach; ?>
         <?php foreach ($groups as $name => $items): ?>
         <?php foreach ($items as $item): ?><option data-site="<?= esc($name) ?>" value="<?= (int) $item['id'] ?>"><?= esc($item['shop_name'] . ' · ' . $item['title']) ?></option><?php endforeach; ?>
         <?php endforeach; ?>
@@ -25,6 +28,18 @@
     <button type="button" class="button" id="browser-read" disabled>完成驗證，讀取結果</button>
     <button type="button" class="button ghost" id="browser-close" disabled>關閉工作階段</button>
 </form>
+<section id="melon-workflow">
+    <h2>Melonbooks 試跑</h2>
+    <ol><li>開啟商品並完成驗證</li><li>批次核對價格與庫存</li><li>檢查結果</li></ol>
+    <div class="browser-tools">
+        <select id="melon-batch-scope" aria-label="試跑範圍"><option value="samples">三種範例</option><option value="sources">現有 Melonbooks 來源（含分店）</option></select>
+        <button type="button" class="button primary" id="melon-batch" disabled>完成驗證，批次試跑</button>
+        <button type="button" class="button ghost" id="melon-stop" disabled>停止試跑</button>
+    </div>
+    <p id="melon-progress" role="status">尚未開始 · 唯讀</p>
+    <ol id="melon-results"></ol>
+    <details><summary>待接續項目</summary><p>願望清單搜尋、同書配對、來源新增與庫存寫入。</p></details>
+</section>
 <p id="browser-status" class="browser-status" role="status" aria-live="polite">尚未開啟商品</p>
 <div id="browser-result" class="browser-result" hidden></div>
 <canvas id="browser-screen" class="browser-screen" width="1200" height="800" tabindex="0" aria-label="AWS 遠端商品頁"></canvas>

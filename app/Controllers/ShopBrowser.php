@@ -8,6 +8,11 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 final class ShopBrowser extends BaseController
 {
+    private const MELON_SAMPLES = [
+        '3960212' => '可預約範例',
+        '3936637' => '一般有貨範例',
+        '3971112' => '一般缺貨範例',
+    ];
     public function index(): string
     {
         $sources = db_connect()->table('book_sources bs')
@@ -21,7 +26,7 @@ final class ShopBrowser extends BaseController
             if ($identity) $groups[$identity['site']][] = $source;
         }
         $this->response->setHeader('Cache-Control', 'no-store')->setHeader('X-Frame-Options', 'DENY');
-        return view('sources/browser', ['groups' => $groups]);
+        return view('sources/browser', ['groups' => $groups, 'melonSamples' => self::MELON_SAMPLES]);
     }
 
     public function command(): ResponseInterface
@@ -32,10 +37,16 @@ final class ShopBrowser extends BaseController
         $state = session('shop_browser') ?? [];
         $payload = ['action' => $action, 'token' => $state['token'] ?? '', 'generation' => $state['generation'] ?? ''];
         if ($action === 'start') {
+            $sampleId = (string) $this->request->getPost('sample_id');
+            if (isset(self::MELON_SAMPLES[$sampleId])) {
+                $source = ['id' => 0, 'price' => null, 'shop_name' => 'Melonbooks',
+                    'item_url' => 'https://www.melonbooks.co.jp/detail/detail.php?product_id=' . $sampleId];
+            } else {
             $source = db_connect()->table('book_sources bs')->select('bs.*, s.name AS shop_name')
                 ->join('books b', 'b.id = bs.book_id')->join('shops s', 's.id = bs.shop_id')
                 ->where('bs.id', (int) $this->request->getPost('source_id'))
                 ->where('b.status', 'wishlist')->where('s.is_active', 1)->get()->getRowArray();
+            }
             if (! $source || ! ShopProductReader::identify((string) $source['item_url'])) return $reply(['error' => '找不到支援的商品來源']);
             $payload['url'] = preg_replace('~^http:~i', 'https:', $source['item_url']);
         } elseif (! $state) {
@@ -60,6 +71,9 @@ final class ShopBrowser extends BaseController
                     $parsed = ['status' => isset($result['snapshot']) ? 'dom_observed' : 'dom_pending'];
                     if (isset($result['snapshot']) && str_starts_with(ShopProductReader::identify($state['url'])['key'] ?? '', 'suruga:')) {
                         $parsed = (new SurugaSnapshotReader())->parse($result['snapshot'], $state['url'], $state['shop_name']);
+                    }
+                    if (isset($result['snapshot']) && (ShopProductReader::identify($state['url'])['site'] ?? '') === 'Melonbooks') {
+                        $parsed = (new \App\Libraries\MelonSnapshotReader())->parse($result['snapshot'], $state['url']);
                     }
                     return $reply([
                         'result' => $parsed, 'old_price' => $state['price'],
