@@ -17,8 +17,8 @@ def identity(url):
     if p.scheme != 'https' or p.username or p.password or p.port:
         raise ValueError('Unsupported URL')
     query = parse_qs(p.query)
-    if p.hostname in ('www.suruga-ya.jp', 'suruga-ya.jp') and p.path.startswith('/product/detail/') and p.path.removeprefix('/product/detail/').isalnum():
-        site, keys = 'suruga', ['tenpo_cd']
+    if p.hostname in ('www.suruga-ya.jp', 'suruga-ya.jp') and any(p.path.startswith(prefix) and p.path.removeprefix(prefix).isascii() and p.path.removeprefix(prefix).isalnum() for prefix in ('/product/detail/', '/product/other/')):
+        site, keys = 'suruga', ['tenpo_cd', 'branch_number']
     elif p.hostname in ('www.melonbooks.co.jp', 'melonbooks.co.jp') and p.path == '/detail/detail.php' and query.get('product_id', [''])[0].isdigit():
         site, keys = 'melon', ['product_id']
     elif p.hostname == 'order.mandarake.co.jp' and p.path == '/order/detailPage/item' and query.get('itemCode', [''])[0].isdigit():

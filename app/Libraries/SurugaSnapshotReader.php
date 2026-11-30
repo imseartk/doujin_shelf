@@ -30,7 +30,7 @@ final class SurugaSnapshotReader
             }
         }
         // Marketplace/store stock requires independent seller evidence, not the main-shop DOM.
-        if ($shopName !== "\u{99ff}\u{6cb3}\u{5c4b}\u{672c}\u{9928}" || ! str_ends_with($identity['key'], ':')) {
+        if (preg_replace('/[\s\p{Z}\x{200B}\x{FEFF}]+/u', '', $shopName) !== "\u{99ff}\u{6cb3}\u{5c4b}\u{672c}\u{9928}" || ! str_ends_with($identity['key'], ':')) {
             return ['status' => 'seller'];
         }
         $cart = $snapshot['suruga'] ?? [];

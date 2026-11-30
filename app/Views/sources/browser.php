@@ -17,6 +17,9 @@
     <label for="browser-site">平台</label>
     <select id="browser-site"><?php foreach ($groups as $name => $items): ?><option value="<?= esc($name) ?>"><?= esc($name) ?></option><?php endforeach; ?></select>
     <select id="browser-product" class="browser-product" aria-label="商品">
+        <?php foreach (($surugaSamples ?? []) as $id => $label): ?>
+        <option data-site="駿河屋" value="sample:<?= esc((string)$id) ?>"><?= esc('解析範例 · ' . $label . ' · ' . $id) ?></option>
+        <?php endforeach; ?>
         <?php foreach ($melonSamples as $id => $label): ?>
         <option data-site="Melonbooks" value="sample:<?= esc((string)$id) ?>"><?= esc($label . ' · ' . $id) ?></option>
         <?php endforeach; ?>
@@ -29,15 +32,16 @@
     <button type="button" class="button ghost" id="browser-close" disabled>關閉工作階段</button>
 </form>
 <section id="melon-workflow">
-    <h2>Melonbooks 試跑</h2>
+    <h2 id="workflow-title">批次驗證 SOP</h2>
     <ol><li>開啟商品並完成驗證</li><li>批次核對價格與庫存</li><li>檢查結果</li></ol>
     <div class="browser-tools">
-        <select id="melon-batch-scope" aria-label="試跑範圍"><option value="samples">四種範例（含電子商品）</option><option value="sources">現有 Melonbooks 來源（含分店）</option></select>
+        <select id="melon-batch-scope" aria-label="試跑範圍"><option value="sources">現有來源（含分店）</option><option value="samples">自動核對解析範例</option></select>
         <button type="button" class="button primary" id="melon-batch" disabled>完成驗證，批次試跑</button>
         <button type="button" class="button ghost" id="melon-stop" disabled>停止試跑</button>
     </div>
     <p id="melon-progress" role="status">尚未開始 · 唯讀</p>
     <ol id="melon-results"></ol>
+    <p id="suruga-rule" hidden>本館有貨：只採本館。確認本館缺貨後，自動讀取分店清單，去除店名空白後比對現有啟用店鋪。無法辨識或驗證受阻時暫停。</p>
     <details><summary>待接續項目</summary><p>願望清單搜尋、同書配對、來源新增與庫存寫入。</p></details>
 </section>
 <p id="browser-status" class="browser-status" role="status" aria-live="polite">尚未開啟商品</p>

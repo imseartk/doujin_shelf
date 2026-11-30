@@ -21,6 +21,7 @@ const assert=require('assert/strict');
   });
   await page.goto('https://test.local/');await page.addStyleTag({path:'public/assets/app.css'});
   await page.locator('#browser-open').click();
+  await page.locator('#melon-batch-scope').selectOption('samples');
   await page.locator('#melon-batch').click();
   await page.waitForFunction(()=>document.querySelector('#melon-progress').textContent.includes('已停止'),{},{timeout:25000}).catch(async e=>{console.log(actions,await page.locator('#browser-status').innerText(),await page.locator('#melon-progress').innerText());throw e;});
   assert.equal(reads,3);assert.equal(await page.locator('#melon-results li').count(),3);

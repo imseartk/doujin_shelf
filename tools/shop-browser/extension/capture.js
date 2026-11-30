@@ -4,7 +4,7 @@
     function productUrl(value) {
         try {
             const url = new URL(value, location.href);
-            for (const key of [...url.searchParams.keys()]) if (!['product_id','itemCode','tenpo_cd'].includes(key)) url.searchParams.delete(key);
+            for (const key of [...url.searchParams.keys()]) if (!['product_id','itemCode','tenpo_cd','branch_number'].includes(key)) url.searchParams.delete(key);
             url.hash = '';
             return url.href;
         } catch (_) { return ''; }
@@ -54,7 +54,7 @@
             try { products(JSON.parse(node.textContent), structured); } catch (_) { /* Invalid shop JSON is not evidence. */ }
         }
         const snapshot = {
-            schemaVersion: 2,
+            schemaVersion: 3,
             canonical: productUrl(document.querySelector('link[rel="canonical"]')?.href || location.href),
             title: clean(document.title), headings: elements('h1'),
             prices: elements('[class*="price" i],[id*="price" i],[itemprop="price"]'),
@@ -65,6 +65,23 @@
         };
         if (/(^|\.)suruga-ya\.jp$/.test(location.hostname)) {
             snapshot.suruga = {
+                otherUrl: [...document.querySelectorAll('a[href]')].map(a => a.href).find(href => {
+                    const u = new URL(href); return u.origin === location.origin && u.pathname === location.pathname.replace('/detail/', '/other/');
+                }) || '',
+                offers: location.pathname.startsWith('/product/other/') ? [...document.querySelectorAll('tr')].filter(visible).flatMap(row => {
+                    const cells = [...row.querySelectorAll(':scope > td')];
+                    if (cells.length < 3) return [];
+                    const details = [...row.querySelectorAll('a[href]')].filter(a => {
+                        const u = new URL(a.href); return u.origin === location.origin && u.pathname === location.pathname.replace('/other/', '/detail/') && /^\d+$/.test(u.searchParams.get('tenpo_cd') || '');
+                    });
+                    const sellers = [...row.querySelectorAll('a[href]')].filter(a => /^\/shop\/\d+$/.test(new URL(a.href).pathname) && new URL(a.href).origin === location.origin);
+                    if (!details.length || !sellers.length) return [];
+                    return details.slice(0, 8).flatMap(a => {
+                        const u = new URL(a.href), code = u.searchParams.get('tenpo_cd');
+                        const seller = sellers.find(s => new URL(s.href).pathname === '/shop/' + code);
+                        return seller ? [{url:productUrl(a.href), seller:clean(seller.textContent), seller_code:code, price:clean(cells[0].textContent), visible:true}] : [];
+                    });
+                }).slice(0, 100) : [],
                 buttons: [...document.querySelectorAll('button.btn_buy.cart1')].slice(0, 12).map(control),
                 prices: [...document.querySelectorAll('.price-buy')].filter(visible).slice(0, 12).map(control),
                 soldOut: [...document.querySelectorAll('p,div,span,strong')].filter(node =>

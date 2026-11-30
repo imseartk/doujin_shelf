@@ -20,7 +20,11 @@
     function filter() {
         product.replaceChildren(...options.filter(option => option.dataset.site === site.value).map(option => option.cloneNode(true)));
         document.querySelector('#browser-open').disabled = !product.options.length;
-        batch.disabled = !active || site.value !== 'Melonbooks';
+        batch.disabled = !active || !['Melonbooks','駿河屋'].includes(site.value);
+        document.querySelector('#workflow-title').textContent = site.value + ' 批次驗證 SOP';
+        document.querySelector('#suruga-rule').hidden = site.value !== '駿河屋';
+        const existing = [...product.options].find(o => !o.value.startsWith('sample:'));
+        if (existing) product.value = existing.value;
     }
     site.addEventListener('change', filter);
     filter();
@@ -62,7 +66,7 @@
         try {
             const value = await command(startPayload(product.value));
             active = true; read.disabled = value.read_supported === false; close.disabled = false;
-            batch.disabled = site.value !== 'Melonbooks';
+            batch.disabled = !['Melonbooks','駿河屋'].includes(site.value);
             status.textContent = (value.warning ? '載入尚未完成，請查看畫面：' : 'AWS 瀏覽器：') + value.url;
             if (value.mode === 'native') {
                 status.textContent = 'AWS Chrome（人工操作、DOM 唯讀擷取）：' + value.url;
@@ -74,9 +78,11 @@
     labels.dom_observed = '已擷取 DOM 候選元素（尚未判定價格或庫存）';
     labels.dom_pending = '尚未收到此商品的新 DOM，請待頁面載入後重試';
     labels.excluded_digital = '電子商品，已略過（不建立實體來源）';
+    labels.branch_offers = '本館缺貨，已讀取分店報價';
     const reasons = {
         product_format_unknown:'尚未確認商品為實體版，需人工確認',
         digital_product:'排除電子版',
+        unparsed_sellers:'無法完整辨識分店資料，不視為缺貨',
         active_cart_and_offer:'主商品購物車按鈕可用，庫存資料一致',
         main_cart_sold_out:'主商品明確顯示缺貨，庫存資料一致',
         conflicting_stock:'按鈕與庫存資料互相矛盾',
@@ -135,9 +141,9 @@
     });
     stop.addEventListener('click', () => { stopped = true; stop.disabled = true; });
     batch.addEventListener('click', async () => {
-        if (running || busy || !active || site.value !== 'Melonbooks') return;
+        if (running || busy || !active || !['Melonbooks','駿河屋'].includes(site.value)) return;
         const samples = document.querySelector('#melon-batch-scope').value === 'samples';
-        const queue = options.filter(o => o.dataset.site === 'Melonbooks' && o.value.startsWith('sample:') === samples);
+        const queue = options.filter(o => o.dataset.site === site.value && o.value.startsWith('sample:') === samples);
         const list = document.querySelector('#melon-results');
         const progress = document.querySelector('#melon-progress');
         if (!queue.length) { progress.textContent = '沒有可檢查的來源'; return; }
@@ -159,13 +165,35 @@
                     if (value.result.status !== 'dom_pending') break;
                 }
                 if (stopped) break;
-                const parsed = value.result;
+                let parsed = value.result;
+                if (parsed.status === 'unavailable' && parsed.next_action === 'suruga_other') {
+                    progress.textContent += ' · 本館缺貨，自動查分店';
+                    await command({action:'suruga_other'});
+                    for (let attempt = 0; attempt < 6; attempt++) {
+                        await new Promise(resolve => setTimeout(resolve, 5000));
+                        if (stopped) break;
+                        value = await command({action:'read'});
+                        if (value.result.status !== 'dom_pending') break;
+                    }
+                    if (stopped) break;
+                    parsed = value.result;
+                }
                 const item = document.createElement('li');
                 item.textContent = option.textContent + ' · ' + (labels[parsed.status] || parsed.status) +
                     (parsed.availability === 'preorder' ? '（可預約）' : '') + (parsed.price !== undefined ? ' · ¥' + parsed.price : '') +
                     (parsed.reason && reasons[parsed.reason] ? ' · ' + reasons[parsed.reason] : '');
                 list.append(item); done++;
-                if (!['available','unavailable','excluded_digital'].includes(parsed.status)) {
+                if (parsed.shop_name) item.append(document.createTextNode(' · 歸屬：' + parsed.shop_name));
+                if (parsed.offers) {
+                    const offers = document.createElement('ul');
+                    for (const offer of parsed.offers) {
+                        const entry = document.createElement('li');
+                        entry.textContent = `${offer.name} · ¥${offer.price} · ` + ({matched:'已對應店鋪',unmatched:'店鋪清單無此店，略過',ambiguous:'同名店鋪不唯一，待確認'}[offer.match] || '待確認');
+                        offers.append(entry);
+                    }
+                    item.append(offers);
+                }
+                if (!['available','unavailable','excluded_digital','branch_offers'].includes(parsed.status)) {
                     stopped = true;
                     status.textContent = '已暫停，請查看商品頁並完成驗證，或使用讀取結果檢查 DOM。';
                     break;
