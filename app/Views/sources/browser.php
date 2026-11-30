@@ -32,7 +32,7 @@
     <h2>Melonbooks 試跑</h2>
     <ol><li>開啟商品並完成驗證</li><li>批次核對價格與庫存</li><li>檢查結果</li></ol>
     <div class="browser-tools">
-        <select id="melon-batch-scope" aria-label="試跑範圍"><option value="samples">三種範例</option><option value="sources">現有 Melonbooks 來源（含分店）</option></select>
+        <select id="melon-batch-scope" aria-label="試跑範圍"><option value="samples">四種範例（含電子商品）</option><option value="sources">現有 Melonbooks 來源（含分店）</option></select>
         <button type="button" class="button primary" id="melon-batch" disabled>完成驗證，批次試跑</button>
         <button type="button" class="button ghost" id="melon-stop" disabled>停止試跑</button>
     </div>

@@ -11,6 +11,9 @@ final class MelonSnapshotReader
         foreach (['url', 'canonical'] as $field) {
             if ((ShopProductReader::identify((string)($snapshot[$field] ?? ''))['key'] ?? null) !== $key) return ['status' => 'identity'];
         }
+        $format = $this->format($snapshot, $key);
+        if ($format === 'digital') return ['status'=>'excluded_digital', 'reason'=>'digital_product'];
+        if ($format !== 'physical') return ['status'=>'unknown', 'reason'=>'product_format_unknown'];
         $prices = [];
         foreach ($snapshot['prices'] ?? [] as $node) {
             if (!in_array('price--value', preg_split('/\s+/', $node['class'] ?? ''), true)) continue;
@@ -43,5 +46,24 @@ final class MelonSnapshotReader
         if ($states[0] === 'sold_out') return ['status'=>'unavailable', 'reason'=>'explicit_sold_out'];
         if (count($prices) !== 1) return ['status'=>'unknown', 'reason'=>'ambiguous_price'];
         return ['status'=>'available', 'price'=>$prices[0], 'availability'=>$states[0]];
+    }
+
+    private function format(array $snapshot, string $key): ?string
+    {
+        // Explicit product examples supplied by the owner; not inventory overrides.
+        if ($key === 'melon:3971456') return 'digital';
+        $names = array_column($snapshot['headings'] ?? [], 'text');
+        foreach ($snapshot['structured'] ?? [] as $product) {
+            if ((ShopProductReader::identify((string)($product['url'] ?? ''))['key'] ?? null) === $key) {
+                $names[] = (string)($product['name'] ?? '');
+            }
+        }
+        // Do not inspect recommendations, navigation or generic site-title text.
+        foreach ($names as $name) {
+            if (preg_match('/[【\[（(](?:電子書籍|電子版|ダウンロード版|DL版|デジタル版)[】\]）)]/u', $name)) return 'digital';
+        }
+        if (in_array($key, ['melon:3960212','melon:3936637','melon:3971112'], true)) return 'physical';
+        // Until the site's format field is verified, other products require review.
+        return null;
     }
 }

@@ -19,3 +19,16 @@ if($reader->parse($data,$url)['status']!=='identity')throw new RuntimeException(
 $data=$base;$data['stock']=[['class'=>'product-info__inventory-status__text','text'=>'在庫あり'],['class'=>'product-info__inventory-status__text','text'=>'在庫なし']];
 if($reader->parse($data,$url)['status']!=='unknown')throw new RuntimeException('Conflict');
 echo "Melon snapshot: stock, preorder, missing evidence, identity and challenge tests passed.\n";
+$digitalUrl=str_replace('3960212','3971456',$url);
+$digital=$base;$digital['url']=$digital['canonical']=$digitalUrl;
+$digital['stock']=[['class'=>'product-info__inventory-status__text','text'=>'在庫あり']];
+$result=$reader->parse($digital,$digitalUrl);
+if($result['status']!=='excluded_digital' || isset($result['price']))throw new RuntimeException('Digital must not become a physical offer');
+$otherUrl=str_replace('3960212','1234567',$url);
+$digital['url']=$digital['canonical']=$otherUrl;
+$digital['headings']=[['text'=>'Test book【電子版】']];
+if($reader->parse($digital,$otherUrl)['status']!=='excluded_digital')throw new RuntimeException('Explicit digital label');
+$digital['headings']=[['text'=>'Test book']];
+$digital['title']='Site navigation 電子書籍';
+if($reader->parse($digital,$otherUrl)['reason']!=='product_format_unknown')throw new RuntimeException('Unknown format is not physical');
+echo "Digital exclusions and unknown-format safety passed.\n";

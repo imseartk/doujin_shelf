@@ -73,7 +73,10 @@
     const labels = {available:'有貨', unavailable:'缺貨', verification:'仍需要驗證', identity:'無法核對商品或分店', seller:'缺少分店識別', unknown:'尚無法辨識價格與庫存', unsupported:'尚未支援的網址'};
     labels.dom_observed = '已擷取 DOM 候選元素（尚未判定價格或庫存）';
     labels.dom_pending = '尚未收到此商品的新 DOM，請待頁面載入後重試';
+    labels.excluded_digital = '電子商品，已略過（不建立實體來源）';
     const reasons = {
+        product_format_unknown:'尚未確認商品為實體版，需人工確認',
+        digital_product:'排除電子版',
         active_cart_and_offer:'主商品購物車按鈕可用，庫存資料一致',
         main_cart_sold_out:'主商品明確顯示缺貨，庫存資料一致',
         conflicting_stock:'按鈕與庫存資料互相矛盾',
@@ -159,9 +162,10 @@
                 const parsed = value.result;
                 const item = document.createElement('li');
                 item.textContent = option.textContent + ' · ' + (labels[parsed.status] || parsed.status) +
-                    (parsed.availability === 'preorder' ? '（可預約）' : '') + (parsed.price !== undefined ? ' · ¥' + parsed.price : '');
+                    (parsed.availability === 'preorder' ? '（可預約）' : '') + (parsed.price !== undefined ? ' · ¥' + parsed.price : '') +
+                    (parsed.reason && reasons[parsed.reason] ? ' · ' + reasons[parsed.reason] : '');
                 list.append(item); done++;
-                if (!['available','unavailable'].includes(parsed.status)) {
+                if (!['available','unavailable','excluded_digital'].includes(parsed.status)) {
                     stopped = true;
                     status.textContent = '已暫停，請查看商品頁並完成驗證，或使用讀取結果檢查 DOM。';
                     break;

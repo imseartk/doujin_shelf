@@ -13,7 +13,7 @@ const assert=require('assert/strict');
    const path=new URL(route.request().url()).pathname;
    if(path==='/tools/shop-browser/command'){
     const body=route.request().postData();const action=body.match(/name="action"\r\n\r\n([^\r]+)/)?.[1];actions.push(action);
-    return route.fulfill({json:action==='read'?{result:++reads===1?{status:'available',price:1100,availability:'preorder'}:{status:'verification'},url:'sample'}:{url:'sample',read_supported:true}});
+    return route.fulfill({json:action==='read'?{result:++reads===1?{status:'excluded_digital'}:reads===2?{status:'available',price:1100,availability:'preorder'}:{status:'verification'},url:'sample'}:{url:'sample',read_supported:true}});
    }
    if(path==='/tools/shop-browser/frame')return route.fulfill({contentType:'image/jpeg',body:frame});
    if(path==='/assets/shop-browser.js')return route.fulfill({contentType:'text/javascript; charset=utf-8',body:fs.readFileSync('public/assets/shop-browser.js')});
@@ -23,7 +23,8 @@ const assert=require('assert/strict');
   await page.locator('#browser-open').click();
   await page.locator('#melon-batch').click();
   await page.waitForFunction(()=>document.querySelector('#melon-progress').textContent.includes('已停止'),{},{timeout:25000}).catch(async e=>{console.log(actions,await page.locator('#browser-status').innerText(),await page.locator('#melon-progress').innerText());throw e;});
-  assert.equal(reads,2);assert.equal(await page.locator('#melon-results li').count(),2);
+  assert.equal(reads,3);assert.equal(await page.locator('#melon-results li').count(),3);
+  assert.match(await page.locator('#melon-results').innerText(),/電子商品/);
   assert.match(await page.locator('#melon-results').innerText(),/可預約/);
   assert.match(await page.locator('#melon-progress').innerText(),/未寫入資料庫/);
   assert(actions.every(a=>['start','read'].includes(a)));

@@ -12,6 +12,7 @@ final class ShopBrowser extends BaseController
         '3960212' => '可預約範例',
         '3936637' => '一般有貨範例',
         '3971112' => '一般缺貨範例',
+        '3971456' => '電子商品（略過）範例',
     ];
     public function index(): string
     {
