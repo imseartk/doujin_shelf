@@ -9,6 +9,7 @@ import signal
 import tempfile
 import time
 from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
 
 from aiohttp import web
 from server import Agent, ROOT, SOCKET, WIDTH, HEIGHT, TTL, errors, product_site
@@ -132,7 +133,13 @@ class NativeAgent(Agent):
                 captured = snapshot.get('captured_at', 0)
                 if captured < self.started_at or time.time() - captured > 30:
                     return web.json_response({'dom_pending': True, 'url': self.source_url})
-                if identity(snapshot.get('url', '')) != identity(self.source_url):
+                actual = urlsplit(snapshot.get('url', ''))
+                expected = urlsplit(self.source_url)
+                single_seller = (self.site == 'suruga' and expected.path.startswith('/product/other/')
+                    and actual.hostname in ('www.suruga-ya.jp', 'suruga-ya.jp')
+                    and actual.path == expected.path.replace('/other/', '/detail/')
+                    and parse_qs(actual.query).get('tenpo_cd', [''])[0].isdigit())
+                if identity(snapshot.get('url', '')) != identity(self.source_url) and not single_seller:
                     return web.json_response({'dom_pending': True, 'url': self.source_url})
                 return web.json_response({'snapshot': snapshot, 'url': snapshot['url']})
             if action != 'input':

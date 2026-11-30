@@ -65,6 +65,8 @@
         };
         if (/(^|\.)suruga-ya\.jp$/.test(location.hostname)) {
             snapshot.suruga = {
+                sellers: [...document.querySelectorAll('a[href]')].filter(a => visible(a) && new URL(a.href).origin === location.origin && /^\/shop\/\d+$/.test(new URL(a.href).pathname))
+                    .slice(0, 40).map(a => ({name:clean(a.textContent), code:new URL(a.href).pathname.split('/').pop()})),
                 otherUrl: [...document.querySelectorAll('a[href]')].map(a => a.href).find(href => {
                     const u = new URL(href); return u.origin === location.origin && u.pathname === location.pathname.replace('/detail/', '/other/');
                 }) || '',
