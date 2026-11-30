@@ -29,6 +29,20 @@ def identity(url):
     return site, 'https://' + p.hostname + p.path + ('?' + safe_query if safe_query else '')
 
 
+def matches_snapshot(actual_url, expected_url):
+    actual, expected = identity(actual_url), identity(expected_url)
+    if actual == expected:
+        return True
+    a, e = urlsplit(actual[1]), urlsplit(expected[1])
+    aq, eq = parse_qs(a.query), parse_qs(e.query)
+    # The main store may select a default offer when none was requested.
+    return (actual[0] == expected[0] == 'suruga' and a.hostname == e.hostname
+            and a.path == e.path and a.path.startswith('/product/detail/')
+            and not aq.get('tenpo_cd') and not eq.get('tenpo_cd')
+            and 'branch_number' not in eq
+            and aq.get('branch_number', [''])[0].isdigit())
+
+
 def main():
     header = sys.stdin.buffer.read(4)
     if len(header) != 4: return

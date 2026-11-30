@@ -9,6 +9,13 @@ import native_host
 
 
 class NativeHostTests(unittest.TestCase):
+    def test_main_store_default_offer_redirect(self):
+        base = 'https://www.suruga-ya.jp/product/detail/ZHOA35763'
+        self.assertTrue(native_host.matches_snapshot(base + '?branch_number=0003', base))
+        self.assertFalse(native_host.matches_snapshot(base + '?branch_number=0003', base + '?branch_number=0001'))
+        self.assertFalse(native_host.matches_snapshot(base + '?tenpo_cd=123&branch_number=0003', base))
+        self.assertFalse(native_host.matches_snapshot(base.replace('35763', '35764') + '?branch_number=0003', base))
+
     def test_identity_strips_challenge_and_preserves_store(self):
         self.assertEqual(native_host.identity('https://www.suruga-ya.jp/product/detail/ABC?tenpo_cd=12&__cf_chl_rt_tk=secret'),
                          ('suruga', 'https://www.suruga-ya.jp/product/detail/ABC?tenpo_cd=12'))

@@ -13,7 +13,7 @@ from urllib.parse import urlsplit, parse_qs
 
 from aiohttp import web
 from server import Agent, ROOT, SOCKET, WIDTH, HEIGHT, TTL, errors, product_site
-from native_host import identity
+from native_host import matches_snapshot
 
 
 class NativeAgent(Agent):
@@ -139,7 +139,7 @@ class NativeAgent(Agent):
                     and actual.hostname in ('www.suruga-ya.jp', 'suruga-ya.jp')
                     and actual.path == expected.path.replace('/other/', '/detail/')
                     and parse_qs(actual.query).get('tenpo_cd', [''])[0].isdigit())
-                if identity(snapshot.get('url', '')) != identity(self.source_url) and not single_seller:
+                if not matches_snapshot(snapshot.get('url', ''), self.source_url) and not single_seller:
                     return web.json_response({'dom_pending': True, 'url': self.source_url})
                 return web.json_response({'snapshot': snapshot, 'url': snapshot['url']})
             if action != 'input':
