@@ -54,6 +54,7 @@ a.cart-title { color: var(--accent-dark); text-decoration: underline; }
 .cart-planner-settings input[type="checkbox"] { width: 18px; height: 18px; }
 .cart-planner-settings input[type="number"] { width: 110px; min-width: 0; }
 .cart-refresh-controls { display: grid; gap: 8px; margin-top: 12px; font-size: 13px; }
+.cart-shop-block [hidden] { display: none !important; }
 .cart-refresh-status, .cart-source-status { overflow-wrap: anywhere; white-space: normal; font-size: 12px; }
 .cart-refresh-log { padding-left: 18px; max-height: 220px; overflow: auto; font-size: 12px; }
 @media (max-width: 900px) {

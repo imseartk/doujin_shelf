@@ -1534,6 +1534,17 @@ label input, label select, label textarea { font-weight: 400; }
 .circlems-bind-result-card {
     background: #fff;
 }
+.c109-bind-result-card { grid-template-columns: 100px minmax(0, 1fr); align-items: start; }
+.c109-bind-result-card .circlems-cut { width: 100px; height: 142px; object-fit: contain; }
+.c109-bind-result-card .circlems-result-head { display: block; overflow-wrap: anywhere; }
+.c109-bind-result-card .circlems-meta { justify-content: flex-start; margin-top: 10px; }
+.c109-bind-result-card .circlems-description { overflow-wrap: anywhere; }
+.c109-candidate-author { margin-top: 6px; font-size: 14px; }
+.c109-cut-empty { display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+@media (max-width: 600px) {
+    .c109-bind-result-card { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
+    .c109-bind-result-card .circlems-cut { width: 72px; height: 102px; }
+}
 .source-row {
     display: grid;
     grid-template-columns: 180px 110px minmax(220px, 1fr) minmax(160px, 1fr) auto;

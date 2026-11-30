@@ -304,16 +304,21 @@ $(function () {
         }
 
         candidates.forEach(function (candidate) {
-            var $card = $('<article class="circlems-result-card circlems-bind-result-card"></article>');
+            var $card = $('<article class="circlems-result-card circlems-bind-result-card c109-bind-result-card"></article>');
             if (candidate.cut_url) {
-                $('<img class="circlems-cut" alt="">').attr('src', candidate.cut_url).appendTo($card);
+                $('<img class="circlems-cut" alt="社團圖片" loading="lazy">').attr('src', candidate.cut_url)
+                    .on('error', function () { $(this).replaceWith($('<span class="circlems-cut c109-cut-empty">無圖片</span>')); })
+                    .appendTo($card);
+            } else {
+                $('<span class="circlems-cut c109-cut-empty">無圖片</span>').appendTo($card);
             }
 
             var $body = $('<div class="circlems-result-body"></div>').appendTo($card);
             var $head = $('<div class="circlems-result-head"></div>').appendTo($body);
             var $title = $('<div></div>').appendTo($head);
             $('<h3></h3>').text(candidate.name || '(no name)').appendTo($title);
-            $('<div class="muted"></div>').text([candidate.name_kana, candidate.pen_name].filter(Boolean).join(' / ')).appendTo($title);
+            if (candidate.name_kana) $('<div class="muted"></div>').text(candidate.name_kana).appendTo($title);
+            $('<div class="c109-candidate-author"></div>').text('作者：' + (candidate.pen_name || '未提供')).appendTo($title);
 
             var $meta = $('<div class="circlems-meta"></div>').appendTo($head);
             if (candidate.position) $('<span></span>').text(candidate.position).appendTo($meta);

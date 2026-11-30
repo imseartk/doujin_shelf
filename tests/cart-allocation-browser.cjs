@@ -29,7 +29,7 @@ include 'app/Views/sources/index.php';
         const url = new URL(req.url, 'http://localhost');
         if (url.pathname === '/') {
             res.setHeader('Content-Type','text/html; charset=utf-8');
-            res.end('<meta name="viewport" content="width=device-width,initial-scale=1"><script src="/jquery.js"></script>'+view);
+            res.end('<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/app.css"><script src="/jquery.js"></script>'+view);
         } else if (url.pathname.match(/^\/sources\/\d+\/refresh$/)) {
             const id = url.pathname.split('/')[2];
             res.setHeader('Content-Type', 'application/json');
@@ -37,7 +37,7 @@ include 'app/Views/sources/index.php';
         } else if (url.pathname === '/jquery.js') { res.setHeader('Content-Type','text/javascript'); res.end(jquery); }
         else if (url.pathname.startsWith('/assets/')) {
             const file = path.join(process.cwd(),'public',url.pathname);
-            res.setHeader('Content-Type','text/javascript'); res.end(fs.readFileSync(file));
+            res.setHeader('Content-Type',file.endsWith('.css') ? 'text/css' : 'text/javascript'); res.end(fs.readFileSync(file));
         } else { res.statusCode=404; res.end(); }
     });
     await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
@@ -48,6 +48,8 @@ include 'app/Views/sources/index.php';
         const errors=[];
         page.on('pageerror', error => errors.push(error.message));
         await page.goto('http://127.0.0.1:'+server.address().port);
+        assert.equal(await page.locator('.cart-html-import:visible').count(), 0);
+        assert.equal(await page.locator('.js-shop-refresh-stop:visible').count(), 0);
         await page.click('#cart-plan-all');
         await page.locator('.js-plan-minimum').nth(1).fill('120');
         await page.click('#cart-plan-run');
