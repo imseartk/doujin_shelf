@@ -79,7 +79,10 @@
     labels.dom_pending = '尚未收到此商品的新 DOM，請待頁面載入後重試';
     labels.excluded_digital = '電子商品，已略過（不建立實體來源）';
     labels.branch_offers = '本館缺貨，已讀取分店報價';
+    labels.branch_review = '分店待核對（不視為缺貨）';
     const reasons = {
+        branch_not_listed:'未找到同名分店，請核對下列實際店名',
+        branch_ambiguous:'分店或商品項目不唯一，需核對',
         product_format_unknown:'尚未確認商品為實體版，需人工確認',
         digital_product:'排除電子版',
         unparsed_sellers:'無法完整辨識分店資料，不視為缺貨',
@@ -193,7 +196,7 @@
                     }
                     item.append(offers);
                 }
-                if (!['available','unavailable','excluded_digital','branch_offers'].includes(parsed.status)) {
+                if (!['available','unavailable','excluded_digital','branch_offers','branch_review'].includes(parsed.status)) {
                     stopped = true;
                     status.textContent = '已暫停，請查看商品頁並完成驗證，或使用讀取結果檢查 DOM。';
                     break;

@@ -21,14 +21,15 @@ final class ShopBrowser extends BaseController
     public function index(): string
     {
         $sources = db_connect()->table('book_sources bs')
-            ->select('bs.id, bs.item_url, b.title, s.name AS shop_name')
+            ->select('bs.id, bs.item_url, b.title, s.name AS shop_name, s.category_id')
             ->join('books b', 'b.id = bs.book_id')->join('shops s', 's.id = bs.shop_id')
             ->where('b.status', 'wishlist')->where('s.is_active', 1)
             ->orderBy('s.name')->orderBy('b.title')->get()->getResultArray();
         $groups = ['Melonbooks' => [], '駿河屋' => [], 'Mandarake' => []];
         foreach ($sources as $source) {
             $identity = ShopProductReader::identify((string) $source['item_url']);
-            if ($identity) $groups[$identity['site']][] = $source;
+            if ((int) $source['category_id'] === 1) $groups['駿河屋'][] = $source;
+            elseif ($identity && $identity['site'] !== '駿河屋') $groups[$identity['site']][] = $source;
         }
         $this->response->setHeader('Cache-Control', 'no-store')->setHeader('X-Frame-Options', 'DENY');
         return view('sources/browser', ['groups' => $groups, 'melonSamples' => self::MELON_SAMPLES, 'surugaSamples' => self::SURUGA_SAMPLES]);
@@ -52,7 +53,7 @@ final class ShopBrowser extends BaseController
                 $source = ['id' => 0, 'price' => null, 'shop_name' => 'Melonbooks',
                     'item_url' => 'https://www.melonbooks.co.jp/detail/detail.php?product_id=' . $sampleId];
             } else {
-            $source = db_connect()->table('book_sources bs')->select('bs.*, s.name AS shop_name')
+            $source = db_connect()->table('book_sources bs')->select('bs.*, s.name AS shop_name, s.category_id')
                 ->join('books b', 'b.id = bs.book_id')->join('shops s', 's.id = bs.shop_id')
                 ->where('bs.id', (int) $this->request->getPost('source_id'))
                 ->where('b.status', 'wishlist')->where('s.is_active', 1)->get()->getRowArray();
@@ -60,8 +61,10 @@ final class ShopBrowser extends BaseController
             if ($action !== 'suruga_other' && (! $source || ! ShopProductReader::identify((string) $source['item_url']))) return $reply(['error' => '找不到支援的商品來源']);
             if ($action === 'start' && (ShopProductReader::identify($source['item_url'])['site'] ?? '') === '駿河屋') {
                 $source['item_url'] = 'https://www.suruga-ya.jp' . parse_url($source['item_url'], PHP_URL_PATH);
-                if (\App\Libraries\SurugaMarketplaceReader::normalizeName($source['shop_name']) !== '駿河屋本館') $source['price'] = null;
-                $source['shop_name'] = '駿河屋本館';
+                if (\App\Libraries\SurugaMarketplaceReader::normalizeName($source['shop_name']) !== '駿河屋本館') {
+                    $source['item_url'] = str_replace('/detail/', '/other/', $source['item_url']);
+                    $source['branch_check'] = true;
+                }
             }
             $payload['action'] = 'start';
             $payload['url'] = preg_replace('~^http:~i', 'https:', $source['item_url']);
@@ -79,17 +82,20 @@ final class ShopBrowser extends BaseController
                     'token' => $result['token'], 'generation' => $result['generation'],
                     'url' => $payload['url'], 'shop_name' => $source['shop_name'],
                     'source_id' => $source['id'], 'price' => $source['price'],
-                    'stage' => $action === 'suruga_other' ? 'other' : 'main',
+                    'stage' => !empty($source['branch_check']) ? 'branch' : ($action === 'suruga_other' ? 'other' : 'main'),
                 ]);
                 unset($result['token']);
             } elseif ($action === 'read') {
                 // Never write to book_sources: this endpoint is deliberately a dry-run.
                 if (isset($result['snapshot']) || isset($result['dom_pending'])) {
                     $parsed = ['status' => isset($result['snapshot']) ? 'dom_observed' : 'dom_pending'];
-                    if (isset($result['snapshot']) && ($state['stage'] ?? '') === 'other') {
+                    if (isset($result['snapshot']) && in_array($state['stage'] ?? '', ['other', 'branch'], true)) {
                         $code = basename(parse_url($state['url'], PHP_URL_PATH));
-                        $shops = db_connect()->table('shops')->select('id,name')->where('is_active', 1)->get()->getResultArray();
+                        $shops = db_connect()->table('shops')->select('id,name')->where('is_active', 1)->where('category_id', 1)->get()->getResultArray();
                         $parsed = (new \App\Libraries\SurugaMarketplaceReader())->parse($result['snapshot'], $code, $shops);
+                        if ($state['stage'] === 'branch') {
+                            $parsed = \App\Libraries\SurugaBranchResult::select($parsed, $state['shop_name']);
+                        }
                     }
                     if (isset($result['snapshot']) && str_starts_with(ShopProductReader::identify($state['url'])['key'] ?? '', 'suruga:')) {
                         $parsed = (new SurugaSnapshotReader())->parse($result['snapshot'], $state['url'], $state['shop_name']);
