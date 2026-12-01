@@ -17,7 +17,9 @@ def identity(url):
     if p.scheme != 'https' or p.username or p.password or p.port:
         raise ValueError('Unsupported URL')
     query = parse_qs(p.query)
-    if p.hostname in ('www.suruga-ya.jp', 'suruga-ya.jp') and any(p.path.startswith(prefix) and p.path.removeprefix(prefix).isascii() and p.path.removeprefix(prefix).isalnum() for prefix in ('/product/detail/', '/product/other/')):
+    if p.hostname in ('www.suruga-ya.jp', 'suruga-ya.jp') and p.path == '/search' and query.get('search_word'):
+        site, keys = 'suruga', ['search_word', 'category', 'searchbox', 'page']
+    elif p.hostname in ('www.suruga-ya.jp', 'suruga-ya.jp') and any(p.path.startswith(prefix) and p.path.removeprefix(prefix).isascii() and p.path.removeprefix(prefix).isalnum() for prefix in ('/product/detail/', '/product/other/')):
         site, keys = 'suruga', ['tenpo_cd', 'branch_number']
     elif p.hostname in ('www.melonbooks.co.jp', 'melonbooks.co.jp') and p.path == '/detail/detail.php' and query.get('product_id', [''])[0].isdigit():
         site, keys = 'melon', ['product_id']
@@ -52,7 +54,7 @@ def main():
     if len(payload) != size: return
     data = json.loads(payload)
     site, url = identity(data['url'])
-    allowed = ('schemaVersion', 'canonical', 'suruga', 'title', 'headings', 'prices', 'stock', 'purchase', 'structured', 'challenge')
+    allowed = ('schemaVersion', 'canonical', 'suruga', 'search', 'title', 'headings', 'prices', 'stock', 'purchase', 'structured', 'challenge')
     snapshot = {key: data[key] for key in allowed if key in data}
     snapshot.update(url=url, captured_at=time.time())
     fd, temp = tempfile.mkstemp(prefix='dom-', dir=ROOT)

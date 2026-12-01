@@ -11,7 +11,7 @@
 .browser-tools input { max-width: 100%; min-width: 0; flex: 1 1 220px; }
 .browser-key { width: 40px; height: 36px; padding: 0; }
 </style>
-<section class="page-head"><div><h1>店家驗證</h1><span class="muted">唯讀試跑 · 不更新價格或庫存</span></div><a href="/sources">回購物車</a></section>
+<section class="page-head"><div><h1>店家驗證</h1></div><a href="/sources">回購物車</a></section>
 <form id="browser-form" class="browser-tools">
     <?= csrf_field() ?>
     <label for="browser-site">平台</label>
@@ -31,6 +31,22 @@
     <button type="button" class="button" id="browser-read" disabled>完成驗證，讀取結果</button>
     <button type="button" class="button ghost" id="browser-close" disabled>關閉工作階段</button>
 </form>
+<section id="suruga-workflow" hidden>
+    <h2>更新價格與庫存</h2>
+    <div class="browser-tools">
+        <button type="button" class="button primary" id="suruga-sources" disabled>更新現有購物車（含分店）</button>
+        <select id="suruga-target" aria-label="願望清單搜尋店鋪">
+            <option value="">本館優先，缺貨查已分類分店</option>
+            <?php foreach ($surugaShops as $shop): ?>
+                <option value="<?= (int)$shop['id'] ?>"><?= esc($shop['name']) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <button type="button" class="button primary" id="suruga-wishlist" disabled>搜尋願望清單並更新來源</button>
+        <button type="button" class="button ghost" id="suruga-stop" disabled>停止</button>
+    </div>
+    <p id="suruga-progress" role="status">尚未開始</p>
+    <ol id="suruga-results"></ol>
+</section>
 <section id="melon-workflow">
     <h2 id="workflow-title">批次驗證 SOP</h2>
     <ol><li>開啟商品並完成驗證</li><li>批次核對價格與庫存</li><li>檢查結果</li></ol>

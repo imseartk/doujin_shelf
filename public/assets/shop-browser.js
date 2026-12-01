@@ -18,8 +18,14 @@
         ? {action:'start', sample_id:value.slice(7)} : {action:'start', source_id:value};
     let active = false, polling = false, busy = false, chain = Promise.resolve(), dragging = false, lastMove = 0;
     function filter() {
+        const suruga = site.value === '駿河屋';
+        document.querySelector('#suruga-workflow').hidden = !suruga;
+        document.querySelector('#melon-workflow').hidden = suruga;
+        product.hidden = suruga;
+        read.hidden = suruga;
+        document.querySelector('#browser-open').textContent = suruga ? '開啟駿河屋首頁' : '開啟商品';
         product.replaceChildren(...options.filter(option => option.dataset.site === site.value).map(option => option.cloneNode(true)));
-        document.querySelector('#browser-open').disabled = !product.options.length;
+        document.querySelector('#browser-open').disabled = !suruga && !product.options.length;
         batch.disabled = !active || !['Melonbooks','駿河屋'].includes(site.value);
         document.querySelector('#workflow-title').textContent = site.value + ' 批次驗證 SOP';
         document.querySelector('#suruga-rule').hidden = site.value !== '駿河屋';
@@ -60,12 +66,14 @@
     setInterval(frame, 1200);
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (busy || !product.value) return;
+        if (busy || (site.value !== '駿河屋' && !product.value)) return;
         busy = true; active = false; read.disabled = true; result.hidden = true;
         status.textContent = '正在開啟 AWS 瀏覽器…';
         try {
-            const value = await command(startPayload(product.value));
+            const value = await command(site.value === '駿河屋' ? {action:'suruga_home'} : startPayload(product.value));
             active = true; read.disabled = value.read_supported === false; close.disabled = false;
+            document.querySelector('#suruga-sources').disabled = false;
+            document.querySelector('#suruga-wishlist').disabled = false;
             batch.disabled = !['Melonbooks','駿河屋'].includes(site.value);
             status.textContent = (value.warning ? '載入尚未完成，請查看畫面：' : 'AWS 瀏覽器：') + value.url;
             if (value.mode === 'native') {
@@ -210,6 +218,51 @@
             frame();
         }
     });
+    async function runSuruga(scope) {
+        if (!active || busy || running) return;
+        if (!window.confirm(scope === 'sources' ? '更新有貨商品價格，將確認缺貨來源移出購物車？' : '搜尋全部願望清單，將確認有貨的同名商品加入或更新來源？')) return;
+        const progress=document.querySelector('#suruga-progress'), list=document.querySelector('#suruga-results');
+        const buttons=[...document.querySelectorAll('#suruga-workflow button, #suruga-workflow select'),site,product,close,read,document.querySelector('#browser-open')];
+        running=busy=true; stopped=false; list.replaceChildren(); buttons.forEach(b=>b.disabled=true);
+        document.querySelector('#suruga-stop').disabled=false;
+        let done=0, written=0, total=0;
+        try {
+            const queue=await command({action:'suruga_queue',scope}); total=queue.items.length;
+            for (const item of queue.items) {
+                if (stopped) break;
+                progress.textContent=`${done+1} / ${total} · ${item.title} · 已更新 ${written} 筆來源`;
+                let opened=await command({action:'suruga_start',scope,id:item.id,shop_id:document.querySelector('#suruga-target').value});
+                let parsed={status:opened.status || 'dom_pending'};
+                if (!opened.skip) {
+                    for (let stage=0;stage<3;stage++) {
+                        for (let attempt=0;attempt<6;attempt++) {
+                            await new Promise(r=>setTimeout(r,5000));
+                            if(stopped) break;
+                            parsed=(await command({action:'suruga_read'})).result;
+                            if(parsed.status!=='dom_pending') break;
+                        }
+                        if(stopped || parsed.status!=='next') break;
+                        await command({action:'suruga_follow'});
+                    }
+                }
+                if(stopped) break;
+                const entry=document.createElement('li');
+                entry.textContent=(item.shop_name ? item.shop_name+' · ' : '')+item.title+' · '+(labels[parsed.status] || ({search_review:'未找到唯一同名商品，待核對',next:'待核對'}[parsed.status]) || parsed.status)+(parsed.price!==undefined?' · ¥'+parsed.price:'');
+                if(['available','unavailable','branch_offers'].includes(parsed.status)) {
+                    const saved=await command({action:'suruga_apply'}); written+=saved.written;
+                    entry.append(document.createTextNode(' · 已更新 '+saved.written+' 筆來源'));
+                }
+                for(const offer of parsed.offers || []) entry.append(document.createTextNode(` · ${offer.name} ¥${offer.price}`));
+                list.append(entry);done++;
+                if(['verification','dom_pending'].includes(parsed.status)) {stopped=true;break;}
+            }
+            progress.textContent=`${stopped?'已停止':'完成'} · ${done} / ${total} · 已更新 ${written} 筆來源`;
+        } catch(error) {progress.textContent=`已中斷 · ${done} / ${total} · 已更新 ${written} 筆來源`;fail(error);}
+        finally {running=busy=false;buttons.forEach(b=>b.disabled=false);document.querySelector('#suruga-stop').disabled=true;frame();}
+    }
+    document.querySelector('#suruga-sources').addEventListener('click',()=>runSuruga('sources'));
+    document.querySelector('#suruga-wishlist').addEventListener('click',()=>runSuruga('wishlist'));
+    document.querySelector('#suruga-stop').addEventListener('click',()=>{stopped=true;});
     function input(data) {
         if (active && !busy) command({action:'input', ...data}).then(frame).catch(fail);
     }

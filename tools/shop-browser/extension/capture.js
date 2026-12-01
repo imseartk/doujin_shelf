@@ -64,6 +64,14 @@
             challenge: !!document.querySelector('#challenge-running,#challenge-stage,form#challenge-form'),
         };
         if (/(^|\.)suruga-ya\.jp$/.test(location.hostname)) {
+            if (location.pathname === '/search') {
+                snapshot.search = {
+                    query: new URL(location.href).searchParams.get('search_word'),
+                    items: [...document.querySelectorAll('a[href]')].filter(a => visible(a) && !a.closest('header,nav,footer') &&
+                        new URL(a.href).origin === location.origin && /^\/product\/detail\/[A-Za-z0-9]+$/.test(new URL(a.href).pathname))
+                        .slice(0, 240).map(a => ({url:productUrl(a.href), title:clean(a.textContent || a.querySelector('img')?.alt)})),
+                };
+            }
             snapshot.suruga = {
                 sellers: [...document.querySelectorAll('a[href]')].filter(a => visible(a) && new URL(a.href).origin === location.origin && /^\/shop\/\d+$/.test(new URL(a.href).pathname))
                     .slice(0, 40).map(a => ({name:clean(a.textContent), code:new URL(a.href).pathname.split('/').pop()})),

@@ -32,13 +32,21 @@ final class ShopBrowser extends BaseController
             elseif ($identity && $identity['site'] !== '駿河屋') $groups[$identity['site']][] = $source;
         }
         $this->response->setHeader('Cache-Control', 'no-store')->setHeader('X-Frame-Options', 'DENY');
-        return view('sources/browser', ['groups' => $groups, 'melonSamples' => self::MELON_SAMPLES, 'surugaSamples' => self::SURUGA_SAMPLES]);
+        return view('sources/browser', ['groups' => $groups, 'melonSamples' => self::MELON_SAMPLES, 'surugaSamples' => self::SURUGA_SAMPLES,
+            'surugaShops' => db_connect()->table('shops')->select('id,name')->where('category_id',1)->where('is_active',1)->orderBy('name')->get()->getResultArray()]);
     }
 
     public function command(): ResponseInterface
     {
         $reply = fn (array $data) => $this->response->setHeader('Cache-Control', 'no-store')->setJSON($data + ['csrf' => csrf_hash()]);
         $action = (string) $this->request->getPost('action');
+        if (str_starts_with($action, 'suruga_') && $action !== 'suruga_other') {
+            try {
+                return $reply((new \App\Libraries\SurugaWorkflow())->command($action, $this->request, fn($payload) => $this->agent($payload)));
+            } catch (\RuntimeException $error) {
+                return $reply(['error'=>$error->getMessage()]);
+            }
+        }
         if (! in_array($action, ['start', 'suruga_other', 'input', 'read', 'close'], true)) return $reply(['error' => '不支援的操作']);
         $state = session('shop_browser') ?? [];
         $payload = ['action' => $action, 'token' => $state['token'] ?? '', 'generation' => $state['generation'] ?? ''];
