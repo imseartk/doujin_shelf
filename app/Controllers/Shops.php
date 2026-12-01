@@ -9,19 +9,33 @@ class Shops extends BaseController
 {
     public function index(): string
     {
+        $category = (string) $this->request->getGet('category');
+        $model = new ShopModel();
+        if (isset(ShopModel::CATEGORIES[$category])) {
+            $model->where('category_id', (int) $category);
+        } else {
+            $category = '';
+        }
         return view('shops/index', [
-            'shops' => (new ShopModel())->orderBy('name', 'ASC')->findAll(),
+            'shops' => $model->orderBy('name', 'ASC')->findAll(),
+            'categories' => ShopModel::CATEGORIES,
+            'category' => $category,
         ]);
     }
 
     public function create(): RedirectResponse
     {
+        $category = (string) $this->request->getPost('category_id');
+        if (! isset(ShopModel::CATEGORIES[$category])) {
+            return redirect()->to('/shops')->with('error', '請選擇有效的店鋪分類。');
+        }
         $name = trim((string) $this->request->getPost('name'));
         if ($name === '') {
             return redirect()->to('/shops')->with('error', '請輸入店鋪名稱。');
         }
 
         (new ShopModel())->insert([
+            'category_id' => (int) $category,
             'name' => $name,
             'website_url' => $this->websiteUrlPost(),
             'sort_order' => 0,
@@ -33,6 +47,10 @@ class Shops extends BaseController
 
     public function update(int $id): RedirectResponse
     {
+        $category = (string) $this->request->getPost('category_id');
+        if (! isset(ShopModel::CATEGORIES[$category])) {
+            return redirect()->to('/shops')->with('error', '請選擇有效的店鋪分類。');
+        }
         $name = trim((string) $this->request->getPost('name'));
         if ($name === '') {
             return redirect()->to('/shops')->with('error', '請輸入店鋪名稱。');
@@ -44,6 +62,7 @@ class Shops extends BaseController
         }
 
         $shopModel->update($id, [
+            'category_id' => (int) $category,
             'name' => $name,
             'website_url' => $this->websiteUrlPost(),
         ]);
