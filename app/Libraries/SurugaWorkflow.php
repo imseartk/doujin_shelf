@@ -29,13 +29,19 @@ final class SurugaWorkflow
     {
         $matches = [];
         foreach ($snapshot['search']['items'] ?? [] as $item) {
-            if (self::titleKey($item['title'] ?? '') !== self::titleKey($title)) continue;
+            if (!self::sameTitle($item['title'] ?? '', $title)) continue;
             $u = parse_url($item['url'] ?? '');
             if (($u['scheme'] ?? '') !== 'https' || !in_array($u['host'] ?? '', ['www.suruga-ya.jp','suruga-ya.jp'], true)
                 || isset($u['user']) || isset($u['port']) || !preg_match('~^/product/detail/[A-Za-z0-9]+$~D',$u['path'] ?? '')) continue;
             $matches['https://www.suruga-ya.jp'.$u['path']] = true;
         }
         return array_keys($matches);
+    }
+
+    public static function sameTitle(string $listing, string $title): bool
+    {
+        $listing=self::titleKey($listing); $title=self::titleKey($title);
+        return $title !== '' && ($listing === $title || str_starts_with($listing,$title.'/'));
     }
 
     public function command(string $action, $request, callable $agent): array
@@ -112,6 +118,10 @@ final class SurugaWorkflow
             if ($state['target']) $result = SurugaBranchResult::select($result,$state['target']['name']);
         } else {
             $result = (new SurugaSnapshotReader())->parse($s,$state['url'],'駿河屋本館');
+            if ($state['scope'] === 'wishlist' && !array_filter($s['headings'] ?? [], static fn($h) =>
+                ($h['id'] ?? '') === 'item_title' && self::sameTitle($h['text'] ?? '',$state['title']))) {
+                $result=['status'=>'search_review'];
+            }
             // Main-first fallback is for discovery, never for an existing source's stock update.
             if ($state['scope'] === 'wishlist' && !$state['target'] && $result['status'] === 'unavailable') {
                 $other = 'https://www.suruga-ya.jp/product/other/'.basename(parse_url($state['url'],PHP_URL_PATH));

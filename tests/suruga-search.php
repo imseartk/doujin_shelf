@@ -9,6 +9,8 @@ $snapshot=['search'=>['items'=>[
 ]]];
 if (SurugaWorkflow::candidates($snapshot,'Test Book')!==[$url]) throw new RuntimeException('Exact title and trusted URL required');
 if (SurugaWorkflow::candidates($snapshot,'Unknown')!==[]) throw new RuntimeException('No fuzzy match');
+if (!SurugaWorkflow::sameTitle('Test Book / Author / Circle','Test Book')) throw new RuntimeException('Author suffix');
+if (SurugaWorkflow::sameTitle('Test Book 2 / Author','Test Book')) throw new RuntimeException('Wrong volume');
 $snapshot['search']['items'][]=['title'=>'Test Book','url'=>'https://www.suruga-ya.jp/product/detail/SECOND'];
 if (count(SurugaWorkflow::candidates($snapshot,'Test Book'))!==2) throw new RuntimeException('Ambiguous editions must remain ambiguous');
 echo "Search matching checks passed.\n";
