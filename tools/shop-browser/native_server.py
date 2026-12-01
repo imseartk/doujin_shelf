@@ -140,6 +140,10 @@ class NativeAgent(Agent):
                       and actual.path == expected.path.replace('/other/', '/detail/')
                       and (not parse_qs(actual.query).get('tenpo_cd') or parse_qs(actual.query).get('tenpo_cd', [''])[0].isdigit()))
                 if not matches_snapshot(snapshot.get('url', ''), self.source_url) and not single_seller:
+                    if (self.site == 'suruga' and expected.path == actual.path == '/search'
+                            and actual.hostname == expected.hostname):
+                        # A fresh but rewritten search is not a loading timeout or a match.
+                        return web.json_response({'dom_pending': True, 'dom_mismatch': True, 'url': self.source_url})
                     return web.json_response({'dom_pending': True, 'url': self.source_url})
                 return web.json_response({'snapshot': snapshot, 'url': snapshot['url']})
             if action != 'input':

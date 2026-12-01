@@ -101,6 +101,11 @@ final class SurugaWorkflow
         if ($action === 'suruga_apply') return $this->apply($state);
         if ($action !== 'suruga_read' || $state['stage'] === 'home') throw new \RuntimeException('不支援的工作流程操作');
         $data = $agent(['action'=>'read','token'=>$state['token'],'generation'=>$state['generation']]);
+        if (!empty($data['dom_mismatch'])) {
+            unset($state['result'], $state['read_at'], $state['next_url'], $state['next_stage']);
+            session()->set('shop_browser', $state);
+            return ['result'=>['status'=>'search_review', 'reason'=>'search_rewritten']];
+        }
         if (empty($data['snapshot'])) return ['result'=>['status'=>'dom_pending']];
         $s = $data['snapshot'];
         unset($state['next_url'],$state['next_stage']);

@@ -17,6 +17,7 @@ class NativeHostTests(unittest.TestCase):
         self.assertFalse(native_host.matches_snapshot(actual.replace('Vol.2', 'Vol.1'), expected))
         self.assertFalse(native_host.matches_snapshot(actual + '&page=2', expected))
         self.assertFalse(native_host.matches_snapshot(actual.replace('11000002', '99'), expected))
+        self.assertFalse(native_host.matches_snapshot(base + 'Book', base + 'Book%23edition'))
 
     def test_main_store_default_offer_redirect(self):
         base = 'https://www.suruga-ya.jp/product/detail/ZHOA35763'

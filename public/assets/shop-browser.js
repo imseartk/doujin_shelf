@@ -89,6 +89,7 @@
     labels.branch_offers = '本館缺貨，已讀取分店報價';
     labels.branch_review = '分店待核對（不視為缺貨）';
     const reasons = {
+        search_rewritten:'店家改寫了搜尋條件，未更新來源',
         branch_not_listed:'未找到同名分店，請核對下列實際店名',
         branch_ambiguous:'分店或商品項目不唯一，需核對',
         product_format_unknown:'尚未確認商品為實體版，需人工確認',
@@ -249,6 +250,7 @@
                 if(stopped) break;
                 const entry=document.createElement('li');
                 entry.textContent=(item.shop_name ? item.shop_name+' · ' : '')+item.title+' · '+(labels[parsed.status] || ({search_review:'未找到唯一同名商品，待核對',next:'待核對'}[parsed.status]) || parsed.status)+(parsed.price!==undefined?' · ¥'+parsed.price:'');
+                if (parsed.reason && reasons[parsed.reason]) entry.append(document.createTextNode(' · '+reasons[parsed.reason]));
                 if(['available','unavailable','branch_offers'].includes(parsed.status)) {
                     const saved=await command({action:'suruga_apply'}); written+=saved.written;
                     entry.append(document.createTextNode(' · 已更新 '+saved.written+' 筆來源'));
