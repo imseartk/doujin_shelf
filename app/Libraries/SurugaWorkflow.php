@@ -22,6 +22,7 @@ final class SurugaWorkflow
     public static function titleKey(string $title): string
     {
         if (class_exists(\Normalizer::class)) $title = \Normalizer::normalize($title, \Normalizer::FORM_KC);
+        $title = str_replace(["\u{2018}", "\u{2019}", "\u{ff07}"], "'", $title);
         return preg_replace('/[\s\p{Z}]+/u', '', $title);
     }
 

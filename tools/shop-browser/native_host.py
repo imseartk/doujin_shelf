@@ -37,6 +37,13 @@ def matches_snapshot(actual_url, expected_url):
         return True
     a, e = urlsplit(actual[1]), urlsplit(expected[1])
     aq, eq = parse_qs(a.query), parse_qs(e.query)
+    if actual[0] == expected[0] == 'suruga' and a.hostname == e.hostname and a.path == e.path == '/search':
+        # Surugaya rewrites straight apostrophes in search terms to typographic ones.
+        def search_query(query):
+            return {key: [value.translate(str.maketrans({'\u2018': "'", '\u2019': "'", '\uff07': "'"}))
+                          if key == 'search_word' else value for value in values]
+                    for key, values in query.items()}
+        return search_query(aq) == search_query(eq)
     # The main store may select a default offer when none was requested.
     return (actual[0] == expected[0] == 'suruga' and a.hostname == e.hostname
             and a.path == e.path and a.path.startswith('/product/detail/')

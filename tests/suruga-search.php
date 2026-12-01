@@ -14,3 +14,5 @@ if (SurugaWorkflow::sameTitle('Test Book 2 / Author','Test Book')) throw new Run
 $snapshot['search']['items'][]=['title'=>'Test Book','url'=>'https://www.suruga-ya.jp/product/detail/SECOND'];
 if (count(SurugaWorkflow::candidates($snapshot,'Test Book'))!==2) throw new RuntimeException('Ambiguous editions must remain ambiguous');
 echo "Search matching checks passed.\n";
+if (!SurugaWorkflow::sameTitle("Civilian Dummies\u{2019} Catalog Vol.2 / Author", "Civilian Dummies' Catalog Vol.2")) throw new RuntimeException('Typographic apostrophe');
+if (SurugaWorkflow::sameTitle("Civilian Dummies\u{2019} Catalog Vol.1 / Author", "Civilian Dummies' Catalog Vol.2")) throw new RuntimeException('Wrong volume with apostrophe');
