@@ -137,8 +137,8 @@ class NativeAgent(Agent):
                 expected = urlsplit(self.source_url)
                 single_seller = (self.site == 'suruga' and expected.path.startswith('/product/other/')
                     and actual.hostname in ('www.suruga-ya.jp', 'suruga-ya.jp')
-                    and actual.path == expected.path.replace('/other/', '/detail/')
-                    and parse_qs(actual.query).get('tenpo_cd', [''])[0].isdigit())
+                      and actual.path == expected.path.replace('/other/', '/detail/')
+                      and (not parse_qs(actual.query).get('tenpo_cd') or parse_qs(actual.query).get('tenpo_cd', [''])[0].isdigit()))
                 if not matches_snapshot(snapshot.get('url', ''), self.source_url) and not single_seller:
                     return web.json_response({'dom_pending': True, 'url': self.source_url})
                 return web.json_response({'snapshot': snapshot, 'url': snapshot['url']})

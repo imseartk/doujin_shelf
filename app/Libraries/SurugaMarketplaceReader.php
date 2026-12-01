@@ -13,6 +13,10 @@ final class SurugaMarketplaceReader
         if (!empty($snapshot['challenge'])) return ['status'=>'verification'];
         $url = parse_url((string)($snapshot['url'] ?? ''));
         parse_str($url['query'] ?? '', $params);
+        if (($url['scheme'] ?? '') === 'https' && in_array($url['host'] ?? '', ['www.suruga-ya.jp','suruga-ya.jp'], true)
+            && !isset($url['user']) && !isset($url['port']) && ($url['path'] ?? '') === '/product/detail/'.$productCode && empty($params['tenpo_cd'])) {
+            return ['status'=>'branch_review', 'reason'=>'branch_not_listed'];
+        }
         $redirected = ($url['path'] ?? '') === '/product/detail/'.$productCode && is_string($params['tenpo_cd'] ?? null) && ctype_digit($params['tenpo_cd']);
         if (($url['scheme'] ?? '') !== 'https' || !in_array($url['host'] ?? '', ['www.suruga-ya.jp','suruga-ya.jp'], true)
             || isset($url['user']) || isset($url['port']) || (($url['path'] ?? '') !== '/product/other/'.$productCode && !$redirected)) return ['status'=>'identity'];
