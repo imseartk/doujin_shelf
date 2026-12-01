@@ -17,3 +17,9 @@ if($reader->parse($snapshot,'ZHORE141557',$shops)['status']!=='unknown')throw ne
 $snapshot['challenge']=true;
 if($reader->parse($snapshot,'ZHORE141557',$shops)['status']!=='verification')throw new RuntimeException('Challenge');
 echo "Suruga marketplace: names, prices, seller identity, duplicates and challenges passed.\n";
+$sold=['schemaVersion'=>3,'url'=>'https://www.suruga-ya.jp/product/detail/ABC?tenpo_cd=123',
+    'suruga'=>['offers'=>[],'sellers'=>[['code'=>'123','name'=>'Shop A']],'buttons'=>[],
+    'soldOut'=>[['visible'=>true,'class'=>'out-of-stock-text','ancestors'=>[['id'=>'cart']]]]]];
+if($reader->parse($sold,'ABC',[])['status']!=='branch_unavailable')throw new RuntimeException('Explicit branch sold out');
+$sold['suruga']['sellers'][0]['code']='456';
+if($reader->parse($sold,'ABC',[])['status']==='branch_unavailable')throw new RuntimeException('Wrong seller');

@@ -21,6 +21,17 @@ final class SurugaMarketplaceReader
         if (($url['scheme'] ?? '') !== 'https' || !in_array($url['host'] ?? '', ['www.suruga-ya.jp','suruga-ya.jp'], true)
             || isset($url['user']) || isset($url['port']) || (($url['path'] ?? '') !== '/product/other/'.$productCode && !$redirected)) return ['status'=>'identity'];
         if (($snapshot['schemaVersion'] ?? 0) < 3 || !isset($snapshot['suruga']['offers'])) return ['status'=>'unknown','reason'=>'old_snapshot'];
+        if ($redirected) {
+            $cart=$snapshot['suruga'];
+            $names=array_values(array_unique(array_column(array_filter($cart['sellers'] ?? [], static fn($s)=>($s['code'] ?? '')===$params['tenpo_cd']),'name')));
+            $sold=array_filter($cart['soldOut'] ?? [], static fn($n)=>!empty($n['visible'])
+                && in_array('out-of-stock-text',preg_split('/\s+/', $n['class'] ?? ''),true)
+                && array_filter($n['ancestors'] ?? [],static fn($p)=>($p['id'] ?? '')==='cart'));
+            // Only seller-specific, explicit sold-out evidence can remove a branch source.
+            if (count($names)===1 && $sold && empty($cart['buttons'])) {
+                return ['status'=>'branch_unavailable','shop_name'=>$names[0]];
+            }
+        }
         $index = [];
         foreach ($shops as $shop) {
             $index[self::normalizeName($shop['name'])][] = $shop;

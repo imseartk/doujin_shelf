@@ -224,6 +224,7 @@
         const progress=document.querySelector('#suruga-progress'), list=document.querySelector('#suruga-results');
         const buttons=[...document.querySelectorAll('#suruga-workflow button, #suruga-workflow select'),site,product,close,read,document.querySelector('#browser-open')];
         running=busy=true; stopped=false; list.replaceChildren(); buttons.forEach(b=>b.disabled=true);
+        progress.textContent='正在準備清單…';
         document.querySelector('#suruga-stop').disabled=false;
         let done=0, written=0, total=0;
         try {

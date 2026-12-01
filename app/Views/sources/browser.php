@@ -2,6 +2,7 @@
 <?= $this->section('content') ?>
 <style>
 .browser-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+.browser-tools [hidden], #suruga-workflow[hidden], #melon-workflow[hidden] { display: none !important; }
 .browser-tools select { max-width: 100%; min-width: 0; }
 .browser-tools .browser-product { flex: 1 1 320px; }
 .browser-screen { width: 100%; max-width: 1200px; aspect-ratio: 3 / 2; display: block; background: #eceff0; border: 1px solid #66797c; touch-action: none; }
@@ -37,7 +38,7 @@
         <button type="button" class="button primary" id="suruga-sources" disabled>更新現有購物車（含分店）</button>
         <select id="suruga-target" aria-label="願望清單搜尋店鋪">
             <option value="">本館優先，缺貨查已分類分店</option>
-            <?php foreach ($surugaShops as $shop): ?>
+            <?php foreach (($surugaShops ?? []) as $shop): ?>
                 <option value="<?= (int)$shop['id'] ?>"><?= esc($shop['name']) ?></option>
             <?php endforeach; ?>
         </select>

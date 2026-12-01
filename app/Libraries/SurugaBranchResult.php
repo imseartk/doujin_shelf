@@ -6,6 +6,10 @@ final class SurugaBranchResult
 {
     public static function select(array $result, string $name): array
     {
+        if ($result['status']==='branch_unavailable') {
+            return ['status'=>SurugaMarketplaceReader::normalizeName($result['shop_name'])===SurugaMarketplaceReader::normalizeName($name)
+                ? 'unavailable' : 'branch_review', 'shop_name'=>$name];
+        }
         if ($result['status'] !== 'branch_offers') return $result + ['shop_name' => $name];
         $matches = array_values(array_filter($result['offers'], static fn ($offer) =>
             SurugaMarketplaceReader::normalizeName($offer['name']) === SurugaMarketplaceReader::normalizeName($name)));

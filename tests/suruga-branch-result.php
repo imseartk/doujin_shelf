@@ -10,3 +10,5 @@ $result['offers'][]=$offer;
 if (SurugaBranchResult::select($result,'ShopA')['status']!=='branch_review') throw new RuntimeException('Ambiguous offers');
 if (SurugaBranchResult::select(['status'=>'verification'],'ShopA')['status']!=='verification') throw new RuntimeException('Challenge');
 echo "Branch selection checks passed.\n";
+if (SurugaBranchResult::select(['status'=>'branch_unavailable','shop_name'=>'Shop A'],'ShopA')['status']!=='unavailable') throw new RuntimeException('Explicit seller stock');
+if (SurugaBranchResult::select(['status'=>'branch_unavailable','shop_name'=>'Shop A'],'ShopB')['status']!=='branch_review') throw new RuntimeException('Other seller stock must not remove source');
