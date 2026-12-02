@@ -100,6 +100,30 @@
                 ).slice(0, 8).map(control)
             };
         }
+        if (location.hostname === 'order.mandarake.co.jp') {
+            const cells = row => [...row.querySelectorAll('td')].map(td => clean(td.textContent));
+            const evidence = root => ({
+                addcart: [...root.querySelectorAll('.addcart')].map(control),
+                soldout: [...root.querySelectorAll('.soldout')].map(control)
+            });
+            snapshot.mandarake = {
+                basicinfo: [...document.querySelectorAll('.basicinfo tr')].map(row => ({
+                    label: clean(row.querySelector('th')?.textContent), values: cells(row)
+                })),
+                primary: {
+                    addcart: [...document.querySelectorAll('.addcart')].filter(n => !n.closest('.other_itemlist')).map(control),
+                    soldout: [...document.querySelectorAll('.soldout')].filter(n => !n.closest('.other_itemlist')).map(control)
+                },
+                branches: [...document.querySelectorAll('.other_itemlist .block')].slice(0,100).map(block => ({
+                    shop: clean(block.querySelector('.shop')?.textContent),
+                    price: clean(block.querySelector('.price')?.textContent),
+                    visible: visible(block), ...evidence(block),
+                    urls: [...block.querySelectorAll('a[href]')].map(a => productUrl(a.href)).filter(href => {
+                        try {const u=new URL(href);return u.hostname===location.hostname && u.pathname==='/order/detailPage/item' && u.searchParams.has('itemCode');}catch(_){return false;}
+                    })
+                }))
+            };
+        }
         try { await chrome.runtime.sendMessage({kind: 'product-dom', snapshot}); } catch (_) { /* Browser may be closing. */ }
     }
     capture();

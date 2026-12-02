@@ -61,7 +61,7 @@ def main():
     if len(payload) != size: return
     data = json.loads(payload)
     site, url = identity(data['url'])
-    allowed = ('schemaVersion', 'canonical', 'suruga', 'search', 'title', 'headings', 'prices', 'stock', 'purchase', 'structured', 'challenge')
+    allowed = ('schemaVersion', 'canonical', 'suruga', 'mandarake', 'search', 'title', 'headings', 'prices', 'stock', 'purchase', 'structured', 'challenge')
     snapshot = {key: data[key] for key in allowed if key in data}
     snapshot.update(url=url, captured_at=time.time())
     fd, temp = tempfile.mkstemp(prefix='dom-', dir=ROOT)
