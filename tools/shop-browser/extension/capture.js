@@ -111,8 +111,8 @@
                     label: clean(row.querySelector('th')?.textContent), values: cells(row)
                 })),
                 primary: {
-                    addcart: [...document.querySelectorAll('.addcart')].filter(n => !n.closest('.other_itemlist')).map(control),
-                    soldout: [...document.querySelectorAll('.soldout')].filter(n => !n.closest('.other_itemlist')).map(control)
+                    addcart: [...document.querySelectorAll('.detail_panel > .operate .addcart')].map(control),
+                    soldout: [...document.querySelectorAll('.detail_panel > .operate .soldout')].map(control)
                 },
                 branches: [...document.querySelectorAll('.other_itemlist .block')].slice(0,100).map(block => ({
                     shop: clean(block.querySelector('.shop')?.textContent),
