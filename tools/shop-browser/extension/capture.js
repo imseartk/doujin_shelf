@@ -130,6 +130,8 @@
             if (location.pathname === '/order/listPage/list') {
                 snapshot.mandarake.searchLinks = [...document.querySelectorAll('a[href]')].filter(a => /item|detail/i.test(a.getAttribute('href')))
                     .slice(0,40).map(a=>({href:a.getAttribute('href'),text:clean(a.textContent),visible:visible(a)}));
+                snapshot.mandarake.searchCards = [...document.querySelectorAll('[onclick]')].filter(n=>/itemCode|detailPage/.test(n.getAttribute('onclick')))
+                    .slice(0,40).map(n=>({tag:n.tagName,class:n.className,click:n.getAttribute('onclick'),text:clean(n.textContent),html:n.outerHTML.slice(0,4000)}));
                 snapshot.mandarake.search = [...document.querySelectorAll('a[href]')].filter(a => visible(a) && !a.closest('header,nav,footer')).flatMap(a => {
                     const u=new URL(a.href);
                     return u.hostname===location.hostname && u.pathname==='/order/detailPage/item' && /^\d+$/.test(u.searchParams.get('itemCode') || '')
