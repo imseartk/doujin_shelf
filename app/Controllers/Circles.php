@@ -596,6 +596,12 @@ class Circles extends BaseController
 
     private function applyC108CandidateSearch($builder, string $q): void
     {
+        if (preg_match('/^(?:WCID\s*[:：]?\s*)?([0-9]{8})$/iD', trim($q), $match)) {
+            $builder->where('c108.wcid', $match[1]);
+            return;
+        }
+        $exact = db_connect()->escape($q);
+        $builder->orderBy('CASE WHEN c108.circle_name = ' . $exact . ' THEN 0 ELSE 1 END', 'ASC', false);
         $terms = $this->c108SearchTerms($q);
         if ($terms === []) {
             return;
