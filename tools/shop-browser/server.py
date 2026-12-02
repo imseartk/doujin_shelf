@@ -29,6 +29,8 @@ def product_site(url):
     if p.scheme != 'https' or p.username or p.password or p.port:
         raise ValueError('Unsupported URL')
     q = parse_qs(p.query)
+    if p.hostname == 'order.mandarake.co.jp' and p.path == '/order/listPage/list' and q.get('keyword'):
+        return 'mandarake'
     if p.hostname in HOSTS['suruga'] and (p.path in ('', '/') or (p.path == '/search' and q.get('search_word'))):
         return 'suruga'
     if p.hostname in HOSTS['melon'] and p.path == '/detail/detail.php' and q.get('product_id', [''])[0].isdigit():

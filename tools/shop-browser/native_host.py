@@ -23,6 +23,8 @@ def identity(url):
         site, keys = 'suruga', ['tenpo_cd', 'branch_number']
     elif p.hostname in ('www.melonbooks.co.jp', 'melonbooks.co.jp') and p.path == '/detail/detail.php' and query.get('product_id', [''])[0].isdigit():
         site, keys = 'melon', ['product_id']
+    elif p.hostname == 'order.mandarake.co.jp' and p.path == '/order/listPage/list' and query.get('keyword'):
+        site, keys = 'mandarake', ['categoryCode','keyword','page']
     elif p.hostname == 'order.mandarake.co.jp' and p.path == '/order/detailPage/item' and query.get('itemCode', [''])[0].isdigit():
         site, keys = 'mandarake', ['itemCode']
     else:

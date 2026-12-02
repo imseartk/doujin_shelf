@@ -107,6 +107,10 @@
                 soldout: [...root.querySelectorAll('.soldout')].map(control)
             });
             snapshot.mandarake = {
+                ready: document.readyState === 'complete',
+                listCount: document.querySelectorAll('.other_itemlist').length,
+                blockCount: document.querySelectorAll('.other_itemlist .block').length,
+                headings: elements('h1'),
                 basicinfo: [...document.querySelectorAll('.basicinfo tr')].map(row => ({
                     label: clean(row.querySelector('th')?.textContent), values: cells(row)
                 })),
@@ -123,6 +127,13 @@
                     })
                 }))
             };
+            if (location.pathname === '/order/listPage/list') {
+                snapshot.mandarake.search = [...document.querySelectorAll('a[href]')].filter(a => visible(a) && !a.closest('header,nav,footer')).flatMap(a => {
+                    const u=new URL(a.href);
+                    return u.hostname===location.hostname && u.pathname==='/order/detailPage/item' && /^\d+$/.test(u.searchParams.get('itemCode') || '')
+                        ? [{url:productUrl(a.href), title:clean(a.textContent).trim() || clean(a.querySelector('img')?.alt)}] : [];
+                }).slice(0,240);
+            }
         }
         try { await chrome.runtime.sendMessage({kind: 'product-dom', snapshot}); } catch (_) { /* Browser may be closing. */ }
     }
