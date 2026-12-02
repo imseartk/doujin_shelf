@@ -132,6 +132,8 @@
                     .slice(0,40).map(a=>({href:a.getAttribute('href'),text:clean(a.textContent),visible:visible(a)}));
                 snapshot.mandarake.searchCards = [...document.querySelectorAll('[onclick]')].filter(n=>/itemCode|detailPage/.test(n.getAttribute('onclick')))
                     .slice(0,40).map(n=>({tag:n.tagName,class:n.className,click:n.getAttribute('onclick'),text:clean(n.textContent),html:n.outerHTML.slice(0,4000)}));
+                snapshot.mandarake.frames=[...document.querySelectorAll('iframe')].map(f=>f.src);
+                snapshot.mandarake.imageCards=[...document.querySelectorAll('img')].filter(i=>/Breast/i.test(i.alt)).slice(0,4).map(i=>i.parentElement.parentElement.outerHTML.slice(0,6000));
                 snapshot.mandarake.search = [...document.querySelectorAll('a[href]')].filter(a => visible(a) && !a.closest('header,nav,footer')).flatMap(a => {
                     const u=new URL(a.href);
                     return u.hostname===location.hostname && u.pathname==='/order/detailPage/item' && /^\d+$/.test(u.searchParams.get('itemCode') || '')
