@@ -174,7 +174,7 @@ class Circles extends BaseController
             }
 
             if ($q !== '') {
-                $result = $client->queryCircle((string) $token['access_token'], $eventId, $q, $page);
+                $result = $this->queryCirclemsBinding($client, (string) $token['access_token'], $eventId, $q, $page);
                 $candidates = $this->circlemsCandidates($result);
             }
         } catch (RuntimeException $exception) {
@@ -724,7 +724,7 @@ class Circles extends BaseController
 
         $candidates = [];
         if ($q !== '') {
-            $result = $client->queryCircle((string) $token['access_token'], $eventId, $q, $page);
+            $result = $this->queryCirclemsBinding($client, (string) $token['access_token'], $eventId, $q, $page);
             $candidates = $this->circlemsCandidates($result);
         }
 
@@ -740,6 +740,35 @@ class Circles extends BaseController
             'events' => $events,
             'candidates' => $candidates,
         ];
+    }
+
+    private function queryCirclemsBinding(CirclemsClient $client, string $token, int $eventId, string $q, int $page): array
+    {
+        if (preg_match('/^(?:WCID\s*[:：]?\s*)?([0-9]{8})$/iD', trim($q), $match)) {
+            $detail = $client->circleDetail($token, (int) $match[1], $eventId);
+            $row = $detail['response']['circle'] ?? [];
+            return ['response'=>['list'=>is_array($row) && (string)($row['wcid'] ?? '') === $match[1] ? [$row] : []]];
+        }
+        $result = $client->queryCircle($token, $eventId, $q, $page);
+        if ($page !== 1) return $result;
+        $rows = $result['response']['list'] ?? [];
+        $known = array_map('strval', array_column($rows, 'wcid'));
+        $db = db_connect();
+        // Offline placements identify candidates only; binding IDs still come from the official API.
+        foreach (['c109_circles','c108_circles'] as $table) {
+            if (!$db->tableExists($table)) continue;
+            $matches = $db->table($table)->select('wcid')->where('event_id',$eventId)->where('circle_name',$q)->limit(5)->get()->getResultArray();
+            foreach ($matches as $match) {
+                $wcid = (string)$match['wcid'];
+                if (in_array($wcid,$known,true)) continue;
+                $detail = $client->circleDetail($token,(int)$wcid,$eventId);
+                $row = $detail['response']['circle'] ?? [];
+                if (is_array($row) && (string)($row['wcid'] ?? '') === $wcid) { $rows[]=$row; $known[]=$wcid; }
+            }
+        }
+        usort($rows, static fn($a,$b) => ((int)(($b['name'] ?? '') === $q)) <=> ((int)(($a['name'] ?? '') === $q)));
+        $result['response']['list']=$rows;
+        return $result;
     }
 
     private function circleRowForJson(array $circle): array
