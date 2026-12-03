@@ -128,6 +128,12 @@
                 }))
             };
             if (location.pathname === '/order/listPage/list') {
+                snapshot.mandarake.structure = {
+                    shadows: [...document.querySelectorAll('*')].filter(n=>n.shadowRoot).map(n=>({tag:n.tagName,id:n.id,html:n.shadowRoot.innerHTML.slice(0,12000)})),
+                    links: [...document.querySelectorAll('a[href]')].slice(-80).map(a=>({href:a.getAttribute('href'),text:clean(a.textContent)})),
+                    images: [...document.querySelectorAll('img')].slice(-12).map(i=>({alt:i.alt,parent:i.parentElement.outerHTML.slice(0,2000)})),
+                    containers: [...document.querySelectorAll('[class*="item"],[id*="item"],[class*="result"],[id*="result"]')].slice(0,60).map(n=>({tag:n.tagName,id:n.id,class:n.className,text:clean(n.textContent)}))
+                };
                 snapshot.mandarake.searchLinks = [...document.querySelectorAll('a[href]')].filter(a => /item|detail/i.test(a.getAttribute('href')))
                     .slice(0,40).map(a=>({href:a.getAttribute('href'),text:clean(a.textContent),visible:visible(a)}));
                 snapshot.mandarake.searchCards = [...document.querySelectorAll('[onclick]')].filter(n=>/itemCode|detailPage/.test(n.getAttribute('onclick')))
