@@ -101,6 +101,11 @@
             };
         }
         if (location.hostname === 'order.mandarake.co.jp') {
+            // Search cards can point to age confirmation instead of a product.
+            // Leave confirmation to the user and never interpret this as no stock.
+            if ([...document.querySelectorAll('a[href="#adult_confirm"]')].some(visible)) {
+                snapshot.challenge = true;
+            }
             const cells = row => [...row.querySelectorAll('td')].map(td => clean(td.textContent));
             const evidence = root => ({
                 addcart: [...root.querySelectorAll('.addcart')].map(control),
@@ -128,18 +133,6 @@
                 }))
             };
             if (location.pathname === '/order/listPage/list') {
-                snapshot.mandarake.structure = {
-                    shadows: [...document.querySelectorAll('*')].filter(n=>n.shadowRoot).map(n=>({tag:n.tagName,id:n.id,html:n.shadowRoot.innerHTML.slice(0,12000)})),
-                    links: [...document.querySelectorAll('a[href]')].slice(-80).map(a=>({href:a.getAttribute('href'),text:clean(a.textContent)})),
-                    images: [...document.querySelectorAll('img')].slice(-12).map(i=>({alt:i.alt,parent:i.parentElement.outerHTML.slice(0,2000)})),
-                    containers: [...document.querySelectorAll('[class*="item"],[id*="item"],[class*="result"],[id*="result"]')].slice(0,60).map(n=>({tag:n.tagName,id:n.id,class:n.className,text:clean(n.textContent)}))
-                };
-                snapshot.mandarake.searchLinks = [...document.querySelectorAll('a[href]')].filter(a => /item|detail/i.test(a.getAttribute('href')))
-                    .slice(0,40).map(a=>({href:a.getAttribute('href'),text:clean(a.textContent),visible:visible(a)}));
-                snapshot.mandarake.searchCards = [...document.querySelectorAll('[onclick]')].filter(n=>/itemCode|detailPage/.test(n.getAttribute('onclick')))
-                    .slice(0,40).map(n=>({tag:n.tagName,class:n.className,click:n.getAttribute('onclick'),text:clean(n.textContent),html:n.outerHTML.slice(0,4000)}));
-                snapshot.mandarake.frames=[...document.querySelectorAll('iframe')].map(f=>f.src);
-                snapshot.mandarake.imageCards=[...document.querySelectorAll('img')].filter(i=>/Breast/i.test(i.alt)).slice(0,4).map(i=>i.parentElement.parentElement.outerHTML.slice(0,6000));
                 snapshot.mandarake.search = [...document.querySelectorAll('a[href]')].filter(a => visible(a) && !a.closest('header,nav,footer')).flatMap(a => {
                     const u=new URL(a.href);
                     return u.hostname===location.hostname && u.pathname==='/order/detailPage/item' && /^\d+$/.test(u.searchParams.get('itemCode') || '')
