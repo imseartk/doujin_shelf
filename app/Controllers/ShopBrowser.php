@@ -40,6 +40,13 @@ final class ShopBrowser extends BaseController
     {
         $reply = fn (array $data) => $this->response->setHeader('Cache-Control', 'no-store')->setJSON($data + ['csrf' => csrf_hash()]);
         $action = (string) $this->request->getPost('action');
+        if (str_starts_with($action, 'mandarake_')) {
+            try {
+                return $reply((new \App\Libraries\MandarakeWorkflow())->command($action, $this->request, fn($payload) => $this->agent($payload)));
+            } catch (\RuntimeException $error) {
+                return $reply(['error'=>$error->getMessage()]);
+            }
+        }
         if (str_starts_with($action, 'suruga_') && $action !== 'suruga_other') {
             try {
                 return $reply((new \App\Libraries\SurugaWorkflow())->command($action, $this->request, fn($payload) => $this->agent($payload)));

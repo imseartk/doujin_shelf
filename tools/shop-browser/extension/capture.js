@@ -103,7 +103,7 @@
         if (location.hostname === 'order.mandarake.co.jp') {
             // Search cards can point to age confirmation instead of a product.
             // Leave confirmation to the user and never interpret this as no stock.
-            if ([...document.querySelectorAll('a[href="#adult_confirm"]')].some(visible)) {
+            if (location.pathname === '/order/listPage/list' && [...document.querySelectorAll('a[href="#adult_confirm"]')].some(visible)) {
                 snapshot.challenge = true;
             }
             const cells = row => [...row.querySelectorAll('td')].map(td => clean(td.textContent));
@@ -133,6 +133,9 @@
                 }))
             };
             if (location.pathname === '/order/listPage/list') {
+                const countText = clean(document.querySelector('.item_list_head')?.textContent);
+                const count = countText.match(/\u691c\u7d22\u7d50\u679c\s*([0-9,]+)/);
+                snapshot.mandarake.resultCount = count ? Number(count[1].replace(/,/g,'')) : null;
                 snapshot.mandarake.search = [...document.querySelectorAll('a[href]')].filter(a => visible(a) && !a.closest('header,nav,footer')).flatMap(a => {
                     const u=new URL(a.href);
                     return u.hostname===location.hostname && u.pathname==='/order/detailPage/item' && /^\d+$/.test(u.searchParams.get('itemCode') || '')

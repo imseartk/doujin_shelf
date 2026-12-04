@@ -18,12 +18,14 @@
         ? {action:'start', sample_id:value.slice(7)} : {action:'start', source_id:value};
     let active = false, polling = false, busy = false, chain = Promise.resolve(), dragging = false, lastMove = 0;
     function filter() {
-        const suruga = site.value === '駿河屋';
+        const mandarake = site.value === 'Mandarake';
+        const suruga = site.value === '駿河屋' || mandarake;
+        document.querySelector('#suruga-target').hidden = mandarake;
         document.querySelector('#suruga-workflow').hidden = !suruga;
         document.querySelector('#melon-workflow').hidden = suruga;
         product.hidden = suruga;
         read.hidden = suruga;
-        document.querySelector('#browser-open').textContent = suruga ? '開啟駿河屋首頁' : '開啟商品';
+        document.querySelector('#browser-open').textContent = mandarake ? '開啟 Mandarake 驗證頁' : (suruga ? '開啟駿河屋首頁' : '開啟商品');
         product.replaceChildren(...options.filter(option => option.dataset.site === site.value).map(option => option.cloneNode(true)));
         document.querySelector('#browser-open').disabled = !suruga && !product.options.length;
         batch.disabled = !active || !['Melonbooks','駿河屋'].includes(site.value);
@@ -66,11 +68,11 @@
     setInterval(frame, 1200);
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (busy || (site.value !== '駿河屋' && !product.value)) return;
+        if (busy || (!['駿河屋','Mandarake'].includes(site.value) && !product.value)) return;
         busy = true; active = false; read.disabled = true; result.hidden = true;
         status.textContent = '正在開啟 AWS 瀏覽器…';
         try {
-            const value = await command(site.value === '駿河屋' ? {action:'suruga_home'} : startPayload(product.value));
+            const value = await command(site.value === 'Mandarake' ? {action:'mandarake_home'} : (site.value === '駿河屋' ? {action:'suruga_home'} : startPayload(product.value)));
             active = true; read.disabled = value.read_supported === false; close.disabled = false;
             document.querySelector('#suruga-sources').disabled = false;
             document.querySelector('#suruga-wishlist').disabled = false;
@@ -87,8 +89,10 @@
     labels.dom_pending = '尚未收到此商品的新 DOM，請待頁面載入後重試';
     labels.excluded_digital = '電子商品，已略過（不建立實體來源）';
     labels.branch_offers = '本館缺貨，已讀取分店報價';
+    labels.mandarake_offers = '已核對各分店庫存';
     labels.branch_review = '分店待核對（不視為缺貨）';
     const reasons = {
+        unparsed_search:'尚未讀到搜尋商品，請確認年齡驗證或搜尋頁內容',
         search_rewritten:'店家改寫了搜尋條件，未更新來源',
         branch_not_listed:'未找到同名分店，請核對下列實際店名',
         branch_ambiguous:'分店或商品項目不唯一，需核對',
@@ -221,6 +225,7 @@
     });
     async function runSuruga(scope) {
         if (!active || busy || running) return;
+        const platform=site.value === 'Mandarake' ? 'mandarake' : 'suruga';
         if (!window.confirm(scope === 'sources' ? '更新有貨商品價格，將確認缺貨來源移出購物車？' : '搜尋全部願望清單，將確認有貨的同名商品加入或更新來源？')) return;
         const progress=document.querySelector('#suruga-progress'), list=document.querySelector('#suruga-results');
         const buttons=[...document.querySelectorAll('#suruga-workflow button, #suruga-workflow select'),site,product,close,read,document.querySelector('#browser-open')];
@@ -229,35 +234,36 @@
         document.querySelector('#suruga-stop').disabled=false;
         let done=0, written=0, total=0;
         try {
-            const queue=await command({action:'suruga_queue',scope}); total=queue.items.length;
+            const queue=await command({action:platform+'_queue',scope}); total=queue.items.length;
             for (const item of queue.items) {
                 if (stopped) break;
                 progress.textContent=`${done+1} / ${total} · ${item.title} · 已更新 ${written} 筆來源`;
-                let opened=await command({action:'suruga_start',scope,id:item.id,shop_id:document.querySelector('#suruga-target').value});
+                let opened=await command({action:platform+'_start',scope,id:item.id,shop_id:document.querySelector('#suruga-target').value});
                 let parsed={status:opened.status || 'dom_pending'};
                 if (!opened.skip) {
                     for (let stage=0;stage<3;stage++) {
                         for (let attempt=0;attempt<6;attempt++) {
                             await new Promise(r=>setTimeout(r,5000));
                             if(stopped) break;
-                            parsed=(await command({action:'suruga_read'})).result;
+                            parsed=(await command({action:platform+'_read'})).result;
                             if(parsed.status!=='dom_pending') break;
                         }
                         if(stopped || parsed.status!=='next') break;
-                        await command({action:'suruga_follow'});
+                        await command({action:platform+'_follow'});
                     }
                 }
                 if(stopped) break;
                 const entry=document.createElement('li');
                 entry.textContent=(item.shop_name ? item.shop_name+' · ' : '')+item.title+' · '+(labels[parsed.status] || ({search_review:'未找到唯一同名商品，待核對',next:'待核對'}[parsed.status]) || parsed.status)+(parsed.price!==undefined?' · ¥'+parsed.price:'');
                 if (parsed.reason && reasons[parsed.reason]) entry.append(document.createTextNode(' · '+reasons[parsed.reason]));
-                if(['available','unavailable','branch_offers'].includes(parsed.status)) {
-                    const saved=await command({action:'suruga_apply'}); written+=saved.written;
+                if(['available','unavailable','branch_offers','mandarake_offers'].includes(parsed.status)) {
+                    const saved=await command({action:platform+'_apply'}); written+=saved.written;
                     entry.append(document.createTextNode(' · 已更新 '+saved.written+' 筆來源'));
                 }
-                for(const offer of parsed.offers || []) entry.append(document.createTextNode(` · ${offer.name} ¥${offer.price}`));
+                for(const offer of parsed.offers || []) entry.append(document.createTextNode(` · ${offer.name} ${offer.status==='unavailable'?'缺貨':(offer.price!==undefined?'¥'+offer.price:'')}`));
+                for(const offer of parsed.unmatched || []) entry.append(document.createTextNode(` · ${offer.name}：未建檔，略過`));
                 list.append(entry);done++;
-                if(['verification','dom_pending'].includes(parsed.status)) {stopped=true;break;}
+                if(['verification','dom_pending'].includes(parsed.status) || (platform==='mandarake' && parsed.reason==='unparsed_search')) {stopped=true;break;}
             }
             progress.textContent=`${stopped?'已停止':'完成'} · ${done} / ${total} · 已更新 ${written} 筆來源`;
         } catch(error) {progress.textContent=`已中斷 · ${done} / ${total} · 已更新 ${written} 筆來源`;fail(error);}

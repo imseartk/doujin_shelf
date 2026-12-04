@@ -28,6 +28,11 @@ const assert = require('assert/strict');
         data = await snapshot('<a href="#adult_confirm" style="display:none">Hidden</a>');
         assert.equal(data.challenge, false);
         assert.equal('structure' in data.mandarake, false);
+        data = await snapshot('<div class="item_list_head">&#26908;&#32034;&#32080;&#26524; 0</div>');
+        assert.equal(data.mandarake.resultCount, 0);
+        await page.goto('https://order.mandarake.co.jp/order/detailPage/item?itemCode=123');
+        data = await snapshot('<div class="detail_panel">Product</div><aside><a href="#adult_confirm">Recommended book</a></aside>');
+        assert.equal(data.challenge, false);
         console.log('Mandarake capture: age gate, normal link, hidden controls and diagnostics cleanup passed.');
     } finally {
         await browser.close();
