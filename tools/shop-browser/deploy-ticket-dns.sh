@@ -9,5 +9,6 @@ install -m 644 tools/shop-browser/ticket-dns.conf /etc/systemd/system/doujin-tic
 systemctl daemon-reload
 systemctl restart doujin-ticket-browser
 pid=$(systemctl show doujin-ticket-browser -p MainPID --value)
-nsenter -t "$pid" -m -- cat /etc/resolv.conf
+nsenter -t "$pid" -m -r -- cat /etc/resolv.conf
+nsenter -t "$pid" -m -r -- grep -q '^nameserver 1.1.1.1$' /etc/resolv.conf
 systemctl is-active doujin-ticket-browser doujin-shop-browser
