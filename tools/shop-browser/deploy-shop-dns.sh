@@ -9,7 +9,11 @@ install -m 644 tools/shop-browser/ticket-dns/stub-resolv.conf /opt/doujin-shop-b
 install -m 644 tools/shop-browser/shop-dns.conf /etc/systemd/system/doujin-shop-browser.service.d/dns.conf
 systemctl daemon-reload
 systemctl restart doujin-shop-browser
-pid=$(systemctl show doujin-shop-browser -p MainPID --value)
+for attempt in $(seq 1 20); do
+    pid=$(systemctl show doujin-shop-browser -p MainPID --value)
+    if nsenter -t "$pid" -m -r -- grep -q '^nameserver 1.1.1.1$' /etc/resolv.conf; then break; fi
+    sleep 1
+done
 nsenter -t "$pid" -m -r -- grep -q '^nameserver 1.1.1.1$' /etc/resolv.conf
 nsenter -t "$pid" -m -r -- cat /etc/resolv.conf
 systemctl is-active doujin-shop-browser doujin-ticket-browser
