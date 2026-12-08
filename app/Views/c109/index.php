@@ -59,6 +59,7 @@
                 <p><?= number_format(count($unreadNotices)) ?> 件未讀更新。點進確認後可以標記已讀。</p>
             </div>
             <form method="post" action="/c109/notices/read-all">
+                <?= csrf_field() ?>
                 <button class="button small ghost" type="submit">全部已讀</button>
             </form>
         </div>
@@ -89,6 +90,7 @@
                             <a class="button small ghost" href="<?= esc($webCatalogUrl) ?>" target="_blank" rel="noopener">公式</a>
                         <?php endif; ?>
                         <form method="post" action="/c109/notices/<?= (int) $notice['id'] ?>/read">
+                            <?= csrf_field() ?>
                             <button class="button small ghost" type="submit">已讀</button>
                         </form>
                     </div>
