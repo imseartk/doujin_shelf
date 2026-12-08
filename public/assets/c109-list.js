@@ -9,18 +9,19 @@
     }));
     dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
     let busy=false;
-    rows.forEach(row=>row.querySelector('.c109-save').addEventListener('click',async()=>{
+    async function save(row, trackOnly=false) {
         if(busy)return;
         busy=true;
         const controls=rows.flatMap(r=>[...r.querySelectorAll('button,input,select,textarea')]);
         controls.forEach(c=>c.disabled=true);
         const status=row.querySelector('.c109-save-status');status.textContent='儲存中…';
         const data=new FormData();data.append(csrf.name,csrf.value);
-        data.append('action',row.dataset.circleId==='0'?'bind':'save');
+        data.append('action',trackOnly?'track':(row.dataset.circleId==='0'?'bind':'save'));
         data.append('circle_id',row.dataset.circleId);
-        data.append('is_tracked',row.querySelector('[data-field="is_tracked"]').checked?'1':'0');
-        data.append('priority',row.querySelector('[data-field="priority"]').value);
-        data.append('note',row.querySelector('[data-field="note"]').value);
+        if(!trackOnly) {
+            data.append('priority',row.querySelector('[data-field="priority"]').value);
+            data.append('note',row.querySelector('[data-field="note"]').value);
+        }
         try {
             const response=await fetch(`/c109/circles/${row.dataset.boothId}/preferences`,{method:'POST',body:data,headers:{'X-Requested-With':'XMLHttpRequest'}});
             const result=await response.json();
@@ -33,16 +34,26 @@
             rows.filter(r=>r.dataset.circleId===String(circle.id)||result.booth_ids.includes(Number(r.dataset.boothId))).forEach(r=>{
                 r.dataset.circleId=String(circle.id);
                 r.querySelectorAll('.c109-editor').forEach(el=>el.hidden=false);
-                r.querySelector('[data-field="is_tracked"]').checked=circle.is_tracked;
-                r.querySelector('[data-field="priority"]').value=circle.priority;
-                r.querySelector('[data-field="note"]').value=circle.note;
+                const toggle=r.querySelector('[data-field="is_tracked"]');
+                toggle.classList.toggle('primary',circle.is_tracked);
+                toggle.classList.toggle('ghost',!circle.is_tracked);
+                toggle.setAttribute('aria-pressed',String(circle.is_tracked));
+                toggle.textContent=circle.is_tracked?'追蹤中':'未追蹤';
+                if(!trackOnly) {
+                    r.querySelector('[data-field="priority"]').value=circle.priority;
+                    r.querySelector('[data-field="note"]').value=circle.note;
+                }
                 r.querySelector('.c109-save').textContent='儲存';
-                r.querySelector('.c109-save-status').textContent='已儲存';
+                r.querySelector('.c109-save-status').textContent=trackOnly?'追蹤狀態已儲存':'已儲存';
                 r.classList.remove('c108-row-tracked','c108-row-known','c108-row-unknown');
                 r.classList.add(circle.is_tracked?'c108-row-tracked':'c108-row-known');
             });
             if(result.summary)document.querySelectorAll('.c108-summary strong').forEach((el,i)=>el.textContent=Number(result.summary[['total','known','tracked'][i]]).toLocaleString());
         }catch(error){status.textContent=error.message;}
         finally{busy=false;controls.forEach(c=>c.disabled=false);}
-    }));
+    }
+    rows.forEach(row=>{
+        row.querySelector('.c109-save').addEventListener('click',()=>save(row));
+        row.querySelector('[data-field="is_tracked"]').addEventListener('click',()=>save(row,true));
+    });
 })();

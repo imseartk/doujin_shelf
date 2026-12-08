@@ -9,7 +9,9 @@ try {
     $row['wcid']=999999992;$db->table('c109_circles')->insert($row);$second=(int)$db->insertID();
     $editor=new App\Libraries\C109CircleEditor();$result=$editor->save($id,['action'=>'bind','circle_id'=>0]);$circle=$result['circle'];
     if(!$circle['is_tracked'] || !in_array($second,$result['booth_ids'],true))throw new RuntimeException('Bind/track/multi-day failed');
-    $result=$editor->save($id,['action'=>'save','circle_id'=>$circle['id'],'is_tracked'=>'0','priority'=>'blacklist','note'=>'Shared note']);
+    $result=$editor->save($id,['action'=>'save','circle_id'=>$circle['id'],'priority'=>'blacklist','note'=>'Shared note']);
+    if(!$result['circle']['is_tracked'])throw new RuntimeException('Preference save changed tracking');
+    $result=$editor->save($id,['action'=>'track','circle_id'=>$circle['id']]);
     $saved=$db->table('circles')->where('id',$circle['id'])->get()->getRowArray();
     if((int)$saved['is_tracked']!==0 || $saved['priority']!=='blacklist' || $saved['note']!=='Shared note' || $saved['webcatalog_circle_id']!==$row['circlems_id'])throw new RuntimeException('Shared preferences/identity failed');
     $failed=false;try{$editor->save($id,['action'=>'bind','circle_id'=>0]);}catch(RuntimeException $e){$failed=true;}

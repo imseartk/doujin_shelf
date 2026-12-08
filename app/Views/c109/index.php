@@ -176,7 +176,7 @@
                         <?php endif; ?>
                     </td>
                     <td>
-                        <label class="c109-editor" <?= empty($row['local_circle_id'])?'hidden':'' ?>><input type="checkbox" data-field="is_tracked" <?= !empty($row['is_tracked'])?'checked':'' ?>> 追蹤</label>
+                        <button type="button" data-field="is_tracked" class="button small circle-track-toggle c109-editor <?= !empty($row['is_tracked'])?'primary':'ghost' ?>" aria-pressed="<?= !empty($row['is_tracked'])?'true':'false' ?>" <?= empty($row['local_circle_id'])?'hidden':'' ?>><?= !empty($row['is_tracked'])?'追蹤中':'未追蹤' ?></button>
                     </td>
                     <td>
                         <select class="c109-editor" data-field="priority" aria-label="優先度" <?= empty($row['local_circle_id'])?'hidden':'' ?>>
@@ -234,8 +234,6 @@
 </dialog>
 <style>
 .c109-editor[hidden] { display:none !important; }
-label.c109-editor { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
-label.c109-editor input { width:auto; margin:0; }
 .c109-cut-button { display:block; border:0; padding:0; background:transparent; cursor:zoom-in; }
 .c109-cut-button .c108-cut { object-fit:contain; }
 .c109-editor[data-field="note"] { width:100%; min-width:180px; max-width:360px; }

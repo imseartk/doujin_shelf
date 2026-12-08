@@ -10,9 +10,9 @@ final class C109CircleEditor
     public function save(int $id, array $input): array
     {
         $bind=($input['action'] ?? '')==='bind';
-        if (!$bind && ($input['action'] ?? '')!=='save') throw new RuntimeException('Invalid action.');
-        if (!$bind && (!array_key_exists($input['priority'] ?? '',CirclePriority::OPTIONS)
-            || !in_array($input['is_tracked'] ?? '',['0','1'],true)
+        $track=($input['action'] ?? '')==='track';
+        if (!$bind && !$track && ($input['action'] ?? '')!=='save') throw new RuntimeException('Invalid action.');
+        if (!$bind && !$track && (!array_key_exists($input['priority'] ?? '',CirclePriority::OPTIONS)
             || !is_string($input['note'] ?? null) || mb_strlen($input['note'])>10000)) throw new RuntimeException('Invalid preference values.');
         $db=db_connect();$db->transBegin();
         try {
@@ -38,7 +38,7 @@ final class C109CircleEditor
                 }
             }
             $note=trim((string)($input['note'] ?? ''));
-            $values=$bind?['is_tracked'=>1]:['is_tracked'=>(int)$input['is_tracked'],'priority'=>$input['priority'],'note'=>$note===''?null:$note];
+            $values=$bind?['is_tracked'=>1]:($track?['is_tracked'=>empty($circle['is_tracked'])?1:0]:['priority'=>$input['priority'],'note'=>$note===''?null:$note]);
             if ($bind) {
                 foreach (['name_kana'=>'circle_kana','website_url'=>'website_url','twitter_url'=>'twitter_url','pixiv_url'=>'pixiv_url','webcatalog_cut_url'=>'cut_image_url'] as $to=>$from) {
                     if (empty($circle[$to]) && !empty($row[$from])) $values[$to]=$row[$from];
