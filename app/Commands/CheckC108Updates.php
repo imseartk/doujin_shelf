@@ -10,6 +10,14 @@ use RuntimeException;
 
 class CheckC108Updates extends BaseCommand
 {
+    protected int $defaultEventId = 230;
+    protected string $catalogTable = 'c108_circles';
+    protected string $eventLabel = 'C108';
+
+    protected function checker(): Circlems
+    {
+        return new Circlems();
+    }
     protected $group = 'Circle.ms';
     protected $name = 'circlems:check-c108-updates';
     protected $description = 'Check Circle.ms favorite circles and mark C108 tracked circles with unread update notices.';
@@ -21,21 +29,25 @@ class CheckC108Updates extends BaseCommand
 
     public function run(array $params): void
     {
-        $eventId = (int) (CLI::getOption('event') ?: 230);
+        $eventId = (int) (CLI::getOption('event') ?: $this->defaultEventId);
+        if ($eventId !== $this->defaultEventId) {
+            CLI::error('Event ID does not match ' . $this->eventLabel);
+            return;
+        }
 
-        CLI::write('Checking C108 Circle.ms favorite updates...');
+        CLI::write('Checking ' . $this->eventLabel . ' Circle.ms favorite updates...');
         CLI::write('Event ID: ' . $eventId);
 
         try {
-            $summary = (new Circlems())->checkC108FavoriteUpdates($eventId);
+            $summary = $this->checker()->checkC108FavoriteUpdates($eventId);
         } catch (RuntimeException $exception) {
             CLI::error($exception->getMessage());
             return;
         }
 
-        CLI::write('C108 update check complete.', 'green');
+        CLI::write($this->eventLabel . ' update check complete.', 'green');
         CLI::write('Favorite circles checked: ' . number_format((int) $summary['favorite_count']));
-        CLI::write('Matched C108 rows: ' . number_format((int) $summary['matched_c108_rows']));
+        CLI::write('Matched ' . $this->eventLabel . ' rows: ' . number_format((int) $summary['matched_c108_rows']));
         CLI::write('Skipped untracked rows: ' . number_format((int) $summary['skipped_untracked']));
         CLI::write('Unread notices written: ' . number_format((int) $summary['updated_rows']));
         CLI::write('Checked at: ' . (string) $summary['checked_at']);
@@ -60,10 +72,12 @@ class CheckC108Updates extends BaseCommand
 
     private function buildLineMessage(array $summary): string
     {
-        $eventId = (int) ($summary['event_id'] ?? 230);
+        $eventId = (int) ($summary['event_id'] ?? $this->defaultEventId);
         $checkedAt = (string) ($summary['checked_at'] ?? date('Y-m-d H:i:s'));
-        $rows = db_connect()->table('c108_circles c108')
+        $rows = db_connect()->table($this->catalogTable . ' c108')
             ->select('c108.circle_name, c108.day, c108.position_label, c108.update_notice_text')
+            ->join('circles c', 'c.id = c108.circle_id')
+            ->where('c.is_tracked', 1)
             ->where('c108.event_id', $eventId)
             ->where('c108.update_read', 0)
             ->where('c108.update_detected_at', $checkedAt)
@@ -74,7 +88,7 @@ class CheckC108Updates extends BaseCommand
             ->getResultArray();
 
         $lines = [
-            'C108 追蹤社團更新',
+            $this->eventLabel . ' 追蹤社團更新',
             '新增未讀：' . number_format((int) ($summary['updated_rows'] ?? 0)) . ' 件',
         ];
 
@@ -90,7 +104,7 @@ class CheckC108Updates extends BaseCommand
 
         $baseUrl = rtrim((string) config('App')->baseURL, '/');
         if ($baseUrl !== '') {
-            $lines[] = $baseUrl . '/c108';
+            $lines[] = $baseUrl . '/' . strtolower($this->eventLabel);
         }
 
         return implode("\n", $lines);
