@@ -1,4 +1,18 @@
 (() => {
+    const hall=document.querySelector('.c109-filters [name="hall"]');
+    const block=document.querySelector('.c109-filters [name="block"]');
+    if(hall && block) {
+        const options=[...block.options].map(option=>option.cloneNode(true));
+        function filterBlocks(reset) {
+            const selected=block.value;
+            const available=options.filter(option=>!option.value || !hall.value || option.dataset.halls.split('|').includes(hall.value));
+            // Keep an explicit incompatible URL filter visible until the user changes halls.
+            if(!reset && selected && !available.some(o=>o.value===selected))available.push(...options.filter(o=>o.value===selected));
+            block.replaceChildren(...available.map(o=>o.cloneNode(true)));
+            block.value=available.some(o=>o.value===selected)?selected:'';
+        }
+        filterBlocks(false);hall.addEventListener('change',()=>filterBlocks(true));
+    }
     const rows=[...document.querySelectorAll('tr[data-booth-id]')];
     const csrf=document.querySelector('#c109-csrf input');
     const dialog=document.querySelector('#c109-image-dialog');

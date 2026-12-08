@@ -36,12 +36,25 @@ class C109 extends BaseController
         $relation = trim((string) $this->request->getGet('relation'));
         $priority = trim((string) $this->request->getGet('priority'));
         $page = max(1, (int) $this->request->getGet('page'));
+        $hall = trim((string) $this->request->getGet('hall'));
+        $block = trim((string) $this->request->getGet('block'));
+        $blockOptions = [];
+        foreach ($db->table('c109_circles')->select('map_filename, block_name')->distinct()->orderBy('block_name')->get()->getResultArray() as $option) {
+            if (trim((string)$option['block_name']) === '') continue;
+            $blockOptions[$option['block_name']][] = $option['map_filename'];
+        }
+        $applyLocation = static function ($query) use ($hall, $block, $db): void {
+            if ($hall !== '') $query->where('c108.map_filename', $hall);
+            if ($block !== '') $query->where('BINARY c108.block_name = ' . $db->escape($block), null, false);
+        };
 
         $builder = $this->baseBuilder($db);
         $this->applyFilters($builder, $q, $day, $relation, $priority);
+        $applyLocation($builder);
 
         $countBuilder = $this->baseBuilder($db, true);
         $this->applyFilters($countBuilder, $q, $day, $relation, $priority);
+        $applyLocation($countBuilder);
 
         $total = (int) $countBuilder->get()->getRow('total');
         $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
@@ -60,6 +73,9 @@ class C109 extends BaseController
 
         return view('c109/index', [
             'rows' => $rows,
+            'hall' => $hall,
+            'block' => $block,
+            'blockOptions' => $blockOptions,
             'summary' => $this->summary($db),
             'unreadNotices' => $this->unreadNotices($db),
             'q' => $q,

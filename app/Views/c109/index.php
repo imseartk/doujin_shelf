@@ -2,12 +2,17 @@
 
 <?= $this->section('content') ?>
 <?php
-    $pageUrl = static function (int $targetPage) use ($q, $day, $relation, $priority): string {
+    $hall = $hall ?? '';
+    $block = $block ?? '';
+    $blockOptions = $blockOptions ?? [];
+    $pageUrl = static function (int $targetPage) use ($q, $day, $relation, $priority, $hall, $block): string {
         $params = array_filter([
             'q' => $q,
             'day' => $day,
             'relation' => $relation,
             'priority' => $priority,
+            'hall' => $hall,
+            'block' => $block,
             'page' => $targetPage > 1 ? $targetPage : '',
         ], static fn ($value) => $value !== '' && $value !== null);
 
@@ -106,13 +111,25 @@
     <div><strong><?= number_format((int) $summary['tracked']) ?></strong><span>追蹤中</span></div>
 </section>
 
-<form class="toolbar" method="get" action="/c109">
+<form class="toolbar c109-filters" method="get" action="/c109">
     <input type="search" name="q" value="<?= esc($q) ?>" placeholder="搜尋社團、作者、攤位、備註">
     <select name="day">
         <option value="">全部日別</option>
         <option value="1" <?= $day === '1' ? 'selected' : '' ?>>1日目</option>
         <option value="2" <?= $day === '2' ? 'selected' : '' ?>>2日目</option>
         <option value="3" <?= $day === '3' ? 'selected' : '' ?>>3日目</option>
+    </select>
+    <select name="hall" aria-label="館別">
+        <option value="">全部館別</option>
+        <?php foreach (['E123'=>'東123','E7'=>'東7','W12'=>'西','S12'=>'南'] as $value=>$label): ?>
+            <option value="<?= esc($value) ?>" <?= $hall===$value?'selected':'' ?>><?= esc($label) ?></option>
+        <?php endforeach; ?>
+    </select>
+    <select name="block" aria-label="排別">
+        <option value="">全部排別</option>
+        <?php foreach ($blockOptions as $value=>$maps): ?>
+            <option value="<?= esc($value) ?>" data-halls="<?= esc(implode('|',$maps)) ?>" <?= $block===(string)$value?'selected':'' ?>><?= esc($value) ?></option>
+        <?php endforeach; ?>
     </select>
     <select name="relation">
         <option value="">全部社團</option>
@@ -132,26 +149,20 @@
     <a class="button ghost" href="/c109">清除</a>
 </form>
 
-<div class="c108-legend">
-    <span class="c108-legend-item c108-row-unknown">一般社團</span>
-    <span class="c108-legend-item c108-row-known">買過的社團</span>
-    <span class="c108-legend-item c108-row-tracked">追蹤中</span>
-</div>
-
 <div class="list-summary">
     <span>共 <?= number_format((int) $total) ?> 筆</span>
     <span>第 <?= number_format((int) $page) ?> / <?= number_format((int) $totalPages) ?> 頁</span>
 </div>
 
 <div class="table-wrap">
-    <table class="data-table c108-table">
+    <table class="data-table c108-table c109-list-table">
         <thead>
             <tr>
                 <th>圖片</th>
                 <th>社團名</th>
+                <th>C109資訊</th>
                 <th>是否追蹤</th>
                 <th>優先度</th>
-                <th>C109資訊</th>
                 <th>備註</th>
             </tr>
         </thead>
@@ -176,6 +187,13 @@
                         <?php endif; ?>
                     </td>
                     <td>
+                        <div class="title-main"><?= esc($row['position_label'] ?? '') ?></div>
+                        <div class="muted">
+                            <?= esc(trim((string) ($row['map_name'] ?? '') . ' ' . (string) ($row['area_name'] ?? '') . ' ' . (string) ($row['space_label'] ?? ''))) ?>
+                        </div>
+                        <div class="muted">x/y <?= esc((string) ($row['xpos'] ?? '')) ?>, <?= esc((string) ($row['ypos'] ?? '')) ?></div>
+                    </td>
+                    <td>
                         <button type="button" data-field="is_tracked" class="button small circle-track-toggle c109-editor <?= !empty($row['is_tracked'])?'primary':'ghost' ?>" aria-pressed="<?= !empty($row['is_tracked'])?'true':'false' ?>" <?= empty($row['local_circle_id'])?'hidden':'' ?>><?= !empty($row['is_tracked'])?'追蹤中':'未追蹤' ?></button>
                     </td>
                     <td>
@@ -184,13 +202,6 @@
                                 <option value="<?= esc($value) ?>" <?= ($row['priority'] ?? 'normal')===$value?'selected':'' ?>><?= esc($label) ?></option>
                             <?php endforeach; ?>
                         </select>
-                    </td>
-                    <td>
-                        <div class="title-main"><?= esc($row['position_label'] ?? '') ?></div>
-                        <div class="muted">
-                            <?= esc(trim((string) ($row['map_name'] ?? '') . ' ' . (string) ($row['area_name'] ?? '') . ' ' . (string) ($row['space_label'] ?? ''))) ?>
-                        </div>
-                        <div class="muted">x/y <?= esc((string) ($row['xpos'] ?? '')) ?>, <?= esc((string) ($row['ypos'] ?? '')) ?></div>
                     </td>
                     <td>
                         <textarea class="c109-editor" data-field="note" rows="3" maxlength="10000" aria-label="社團備註" <?= empty($row['local_circle_id'])?'hidden':'' ?>><?= esc($row['note'] ?? '') ?></textarea>
@@ -233,6 +244,10 @@
     <img alt="">
 </dialog>
 <style>
+.c109-filters { flex-wrap:wrap; }
+.c109-filters input[type="search"] { flex:1 1 260px; min-width:180px; }
+.c109-list-table th:nth-child(3), .c109-list-table td:nth-child(3) { min-width:230px; }
+.c109-list-table th:nth-child(5), .c109-list-table td:nth-child(5) { min-width:130px; }
 .c109-editor[hidden] { display:none !important; }
 .c109-cut-button { display:block; border:0; padding:0; background:transparent; cursor:zoom-in; }
 .c109-cut-button .c108-cut { object-fit:contain; }
