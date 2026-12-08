@@ -51,6 +51,7 @@ $routes->get('c108', 'C108::index');
 $routes->get('circles/(:num)/c109/candidates', 'Circles::c109CandidatesJson/$1');
 $routes->post('circles/(:num)/c109/bind', 'Circles::bindC109/$1', ['filter' => 'csrf']);
 $routes->get('c109', 'C109::index');
+$routes->post('c109/circles/(:num)/preferences', 'C109::saveLocalCircle/$1', ['filter' => ['adminauth', 'csrf']]);
 $routes->get('c109/map', 'C109::map');
 $routes->get('c109/export-map', 'C109::exportMap');
 $routes->get('c109/circle/(:num)', 'C109::circle/$1');

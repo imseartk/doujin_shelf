@@ -12,6 +12,22 @@ class C109 extends BaseController
 {
     private const PER_PAGE = 100;
 
+    public function saveLocalCircle(int $id): ResponseInterface
+    {
+        try {
+            $data=(new \App\Libraries\C109CircleEditor())->save($id,[
+                'action'=>$this->request->getPost('action'),
+                'circle_id'=>$this->request->getPost('circle_id'),
+                'is_tracked'=>$this->request->getPost('is_tracked'),
+                'priority'=>$this->request->getPost('priority'),
+                'note'=>$this->request->getPost('note'),
+            ]);
+            return $this->response->setJSON($data+['summary'=>$this->summary(db_connect()),'csrf'=>csrf_hash()]);
+        } catch (RuntimeException $e) {
+            return $this->response->setStatusCode(409)->setJSON(['message'=>$e->getMessage(),'csrf'=>csrf_hash()]);
+        }
+    }
+
     public function index(): string
     {
         $db = db_connect();

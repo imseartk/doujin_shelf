@@ -155,11 +155,11 @@
         </thead>
         <tbody>
             <?php foreach ($rows as $row): ?>
-                <tr class="<?= esc($rowClass($row)) ?>">
+                <tr class="<?= esc($rowClass($row)) ?>" data-booth-id="<?= (int)$row['id'] ?>" data-circle-id="<?= (int)($row['local_circle_id'] ?? 0) ?>">
                     <td>
                         <?php $cutUrl = (string) ($row['cut_image_url'] ?? ''); ?>
                         <?php if ($cutUrl !== ''): ?>
-                            <img class="c108-cut" src="<?= esc($cutUrl) ?>" alt="">
+                            <button type="button" class="c109-cut-button" aria-label="放大社團圖片"><img class="c108-cut" src="<?= esc($cutUrl) ?>" alt="<?= esc($row['circle_name']) ?>"></button>
                         <?php else: ?>
                             <div class="c108-cut-empty">no image</div>
                         <?php endif; ?>
@@ -174,20 +174,14 @@
                         <?php endif; ?>
                     </td>
                     <td>
-                        <?php if (! empty($row['is_tracked'])): ?>
-                            <span class="social-badge">追蹤中</span>
-                        <?php elseif (! empty($row['local_circle_id'])): ?>
-                            <span class="social-badge">買過</span>
-                        <?php else: ?>
-                            <span class="muted">一般</span>
-                        <?php endif; ?>
+                        <label class="c109-editor" <?= empty($row['local_circle_id'])?'hidden':'' ?>><input type="checkbox" data-field="is_tracked" <?= !empty($row['is_tracked'])?'checked':'' ?>> 追蹤</label>
                     </td>
                     <td>
-                        <?php if (! empty($row['priority'])): ?>
-                            <?= esc(\App\Libraries\CirclePriority::OPTIONS[$row['priority']] ?? $row['priority']) ?>
-                        <?php else: ?>
-                            <span class="muted">未設定</span>
-                        <?php endif; ?>
+                        <select class="c109-editor" data-field="priority" aria-label="優先度" <?= empty($row['local_circle_id'])?'hidden':'' ?>>
+                            <?php foreach (\App\Libraries\CirclePriority::OPTIONS as $value=>$label): ?>
+                                <option value="<?= esc($value) ?>" <?= ($row['priority'] ?? 'normal')===$value?'selected':'' ?>><?= esc($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
                     </td>
                     <td>
                         <div class="title-main"><?= esc($row['position_label'] ?? '') ?></div>
@@ -197,11 +191,9 @@
                         <div class="muted">x/y <?= esc((string) ($row['xpos'] ?? '')) ?>, <?= esc((string) ($row['ypos'] ?? '')) ?></div>
                     </td>
                     <td>
-                        <?php if (! empty($row['note'])): ?>
-                            <?= nl2br(esc($row['note'])) ?>
-                        <?php else: ?>
-                            <span class="muted">未設定</span>
-                        <?php endif; ?>
+                        <textarea class="c109-editor" data-field="note" rows="3" maxlength="10000" aria-label="社團備註" <?= empty($row['local_circle_id'])?'hidden':'' ?>><?= esc($row['note'] ?? '') ?></textarea>
+                        <button class="button small c109-save" type="button"><?= empty($row['local_circle_id'])?'綁定並追蹤':'儲存' ?></button>
+                        <span class="c109-save-status" role="status"></span>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -233,4 +225,23 @@
         <a class="button small <?= $page >= $totalPages ? 'disabled' : '' ?>" href="<?= $page >= $totalPages ? '#' : esc($pageUrl($page + 1)) ?>">下一頁</a>
     </nav>
 <?php endif; ?>
+<div id="c109-csrf" hidden><?= csrf_field() ?></div>
+<dialog id="c109-image-dialog" aria-label="社團圖片">
+    <form method="dialog"><button type="submit" class="button ghost" aria-label="關閉">&#215;</button></form>
+    <img alt="">
+</dialog>
+<style>
+.c109-editor[hidden] { display:none !important; }
+label.c109-editor { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+label.c109-editor input { width:auto; margin:0; }
+.c109-cut-button { display:block; border:0; padding:0; background:transparent; cursor:zoom-in; }
+.c109-cut-button .c108-cut { object-fit:contain; }
+.c109-editor[data-field="note"] { width:100%; min-width:180px; max-width:360px; }
+.c109-save-status { display:block; max-width:360px; overflow-wrap:anywhere; }
+#c109-image-dialog { border:1px solid #718581; border-radius:8px; padding:12px; max-width:95vw; max-height:95dvh; }
+#c109-image-dialog::backdrop { background:rgba(0,0,0,.65); }
+#c109-image-dialog form { display:flex; justify-content:flex-end; margin:0 0 8px; }
+#c109-image-dialog img { display:block; width:auto; height:auto; max-width:85vw; max-height:78dvh; object-fit:contain; }
+</style>
+<script src="/assets/c109-list.js?v=<?= filemtime(FCPATH . 'assets/c109-list.js') ?>" defer></script>
 <?= $this->endSection() ?>
