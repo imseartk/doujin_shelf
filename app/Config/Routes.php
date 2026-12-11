@@ -6,6 +6,7 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('/', 'Books::index');
 
 $routes->get('books', 'Books::index');
+$routes->get('api/books/search', 'BookSearchApi::index');
 $routes->get('books/new', 'Books::new');
 $routes->get('books/circles/search', 'Books::circleSearch');
 $routes->get('books/taxonomy/(:segment)/search', 'Books::taxonomySearch/$1');

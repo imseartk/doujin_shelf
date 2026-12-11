@@ -44,6 +44,10 @@ class AdminAuth implements FilterInterface
 
     private function isPublicRoute(string $method, string $path): bool
     {
+        if ($method === 'get' && $path === 'api/books/search') {
+            return true; // This endpoint performs its own token validation.
+        }
+
         if (str_starts_with($path, 'api/app/')) {
             return true;
         }
