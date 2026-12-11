@@ -10,7 +10,7 @@ $token = bin2hex(random_bytes(32));
 putenv('BOOK_SEARCH_TOKEN_SHA256=' . hash('sha256', $token));
 $_ENV['BOOK_SEARCH_TOKEN_SHA256'] = hash('sha256', $token);
 function callSearch(array $params): array {
-    $request = service('incomingrequest');
+    $request = \Config\Services::incomingrequest(null, false);
     $request->setGlobal('get', $params);
     $response = service('response');
     $response->setStatusCode(200);
