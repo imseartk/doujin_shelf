@@ -23,7 +23,8 @@ foreach ([[], ['token' => 'wrong'], ['token' => []]] as $params) {
     if (callSearch($params)[0] !== 401) throw new RuntimeException('Authentication failed');
 }
 foreach (['', [], str_repeat('a', 201)] as $q) {
-    if (callSearch(['token' => $token, 'q' => $q])[0] !== 400) throw new RuntimeException('Validation failed');
+    $result = callSearch(['token' => $token, 'q' => $q]);
+    if ($result[0] !== 400) throw new RuntimeException('Validation failed: ' . json_encode($result));
 }
 $db = db_connect();
 $title = $db->table('books')->select('title')->get(1)->getRow('title');
