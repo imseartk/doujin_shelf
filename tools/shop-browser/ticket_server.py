@@ -6,6 +6,8 @@ import native_server
 
 
 def ticket_site(url):
+    if url == 'https://www.dmm.co.jp/kuji/':
+        return 'fanza'
     if url != 'https://ticketpay.jp/':
         raise ValueError('Unsupported URL')
     return 'ticketpay'
@@ -17,8 +19,9 @@ class TicketAgent(native_server.NativeAgent):
         profile = native_server.ROOT / 'native-ticketpay'
         if native_server.ROOT != native_server.Path('/var/lib/doujin-ticket-browser'):
             raise RuntimeError('Unexpected private profile root')
-        if profile.exists():
-            shutil.rmtree(profile)
+        for path in (profile, native_server.ROOT / 'native-fanza'):
+            if path.exists():
+                shutil.rmtree(path)
 
     async def start(self, url, token):
         result = await super().start(url, token)

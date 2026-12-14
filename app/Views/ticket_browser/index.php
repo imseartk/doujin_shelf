@@ -8,7 +8,7 @@
 .ticket-key{width:42px;height:38px;padding:0}
 #ticket-status{overflow-wrap:anywhere}
 </style>
-<section class="page-head"><h1>TicketPay</h1><a href="/">&#x56DE;&#x9996;&#x9801;</a></section>
+<section class="page-head"><h1><?= esc($browserSite) ?></h1><a href="/">&#x56DE;&#x9996;&#x9801;</a></section>
 <form id="ticket-form" class="ticket-toolbar">
 <?= csrf_field() ?>
 <button type="submit" id="ticket-open" class="button primary">&#x958B;&#x555F;&#x700F;&#x89BD;&#x5668;</button>

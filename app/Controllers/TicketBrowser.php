@@ -4,8 +4,11 @@ namespace App\Controllers;
 
 use CodeIgniter\HTTP\ResponseInterface;
 
-final class TicketBrowser extends BaseController
+class TicketBrowser extends BaseController
 {
+    protected const SITE = 'TicketPay';
+    protected const URL = 'https://ticketpay.jp/';
+
     private function headers(): void
     {
         $this->response->setHeader('Cache-Control', 'no-store, private')
@@ -16,7 +19,7 @@ final class TicketBrowser extends BaseController
     public function index(): string
     {
         $this->headers();
-        return view('ticket_browser/index');
+        return view('ticket_browser/index', ['browserSite' => static::SITE]);
     }
 
     public function command(): ResponseInterface
@@ -27,10 +30,10 @@ final class TicketBrowser extends BaseController
         if (!in_array($action, ['start', 'input', 'close'], true)) {
             return $reply(['error' => 'Unsupported action']);
         }
-        $state = session('ticket_browser') ?? [];
+        $state = session('ticket_browser_' . static::SITE) ?? [];
         $payload = ['action' => $action, 'token' => $state['token'] ?? '', 'generation' => $state['generation'] ?? ''];
         if ($action === 'start') {
-            $payload['url'] = 'https://ticketpay.jp/';
+            $payload['url'] = static::URL;
         } elseif (!$state) {
             return $reply(['error' => 'Open the browser first.']);
         }
@@ -45,14 +48,14 @@ final class TicketBrowser extends BaseController
         try {
             $result = $this->agent($payload);
             if ($action === 'start') {
-                session()->set('ticket_browser', ['token' => $result['token'], 'generation' => $result['generation']]);
+                session()->set('ticket_browser_' . static::SITE, ['token' => $result['token'], 'generation' => $result['generation']]);
                 unset($result['token']);
             } elseif ($action === 'close') {
-                session()->remove('ticket_browser');
+                session()->remove('ticket_browser_' . static::SITE);
             }
             return $reply($result);
         } catch (\RuntimeException $error) {
-            if ($error->getCode() === 401) session()->remove('ticket_browser');
+            if ($error->getCode() === 401) session()->remove('ticket_browser_' . static::SITE);
             return $reply(['error' => $error->getMessage()]);
         }
     }
@@ -60,7 +63,7 @@ final class TicketBrowser extends BaseController
     public function frame(): ResponseInterface
     {
         $this->headers();
-        $state = session('ticket_browser') ?? [];
+        $state = session('ticket_browser_' . static::SITE) ?? [];
         if (!$state) return $this->response->setStatusCode(401)->setBody('No session');
         try {
             $body = $this->agent(['action' => 'frame'] + $state, true);

@@ -11,7 +11,7 @@
             const csrf = form.querySelector('input[type=hidden]'), body = new FormData();
             body.append(csrf.name, csrf.value);
             Object.entries(data).forEach(([key, value]) => body.append(key, value));
-            const response = await fetch('/tools/ticket-browser/command', {method:'POST',body,cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}});
+            const response = await fetch(location.pathname.replace(/\/$/, '') + '/command', {method:'POST',body,cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}});
             const value = await response.json();
             if (value.csrf) csrf.value = value.csrf;
             if (!response.ok || value.error) throw new Error(value.error || 'Session expired. Refresh this page.');
@@ -26,7 +26,7 @@
         polling = true;
         const version = epoch;
         try {
-            const response = await fetch('/tools/ticket-browser/frame', {cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}});
+            const response = await fetch(location.pathname.replace(/\/$/, '') + '/frame', {cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}});
             if (!response.ok || !response.headers.get('content-type')?.startsWith('image/jpeg')) throw new Error('Browser disconnected or idle session expired.');
             const bitmap = await createImageBitmap(await response.blob());
             if (active && version === epoch) ctx.drawImage(bitmap,0,0,1200,800);
