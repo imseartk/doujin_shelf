@@ -29,7 +29,10 @@
                 <a href="/locations">位置</a>
                 <details class="nav-tools">
                     <summary>工具</summary>
-                    <div><a href="/tools/ticket-browser">Ticketpay</a></div>
+                    <div>
+                        <a href="/tools/ticket-browser">Ticketpay</a>
+                        <a href="/tools/fanza-browser">FANZA</a>
+                    </div>
                 </details>
             <?php endif; ?>
             <a href="/manage"><?= admin_unlocked() ? '管理中' : '管理' ?></a>
