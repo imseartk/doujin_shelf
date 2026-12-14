@@ -10,6 +10,8 @@ from pathlib import Path
 src = Path('/opt/doujin-ticket-browser/native_server.py').read_text(encoding='utf8')
 assert src.count("'--incognito', ") == 1
 src = src.replace("'--incognito', ", '').replace('/run/doujin-ticket-browser','/run/doujin-fanza-browser')
+# Let Chrome flush profile data before the existing process-group kill fallback.
+src = src.replace('os.killpg(self.process.pid, signal.SIGTERM)', 'self.process.terminate()')
 Path('/opt/doujin-fanza-browser/native_server.py').write_text(src,encoding='utf8')
 unit = Path('/etc/systemd/system/doujin-ticket-browser.service').read_text(encoding='utf8')
 unit = unit.replace('doujin-ticket','doujin-fanza').replace('ticket_server.py','fanza_server.py').replace('TicketPay','FANZA')
@@ -17,4 +19,5 @@ unit += '\n[Service]\nBindReadOnlyPaths=\nBindReadOnlyPaths=/opt/doujin-ticket-b
 Path('/etc/systemd/system/doujin-fanza-browser.service').write_text(unit,encoding='utf8')
 PY
 systemctl daemon-reload
-systemctl enable --now doujin-fanza-browser
+systemctl enable doujin-fanza-browser
+systemctl restart doujin-fanza-browser
