@@ -9,10 +9,10 @@
 #ticket-status{overflow-wrap:anywhere}
 </style>
 <section class="page-head"><h1><?= esc($browserSite) ?></h1><a href="/">&#x56DE;&#x9996;&#x9801;</a></section>
-<form id="ticket-form" class="ticket-toolbar">
+<form id="ticket-form" class="ticket-toolbar" data-site="<?= esc($browserSite) ?>">
 <?= csrf_field() ?>
 <button type="submit" id="ticket-open" class="button primary">&#x958B;&#x555F;&#x700F;&#x89BD;&#x5668;</button>
-<button type="button" id="ticket-close" class="button" disabled>&#x95DC;&#x9589;&#x4E26;&#x6E05;&#x9664;&#x767B;&#x5165;&#x72C0;&#x614B;</button>
+<button type="button" id="ticket-close" class="button" disabled><?= $browserSite === 'FANZA' ? '關閉並保留登入' : '關閉並清除登入狀態' ?></button>
 </form>
 <p id="ticket-status" role="status" aria-live="polite">&#x5C1A;&#x672A;&#x958B;&#x555F;</p>
 <canvas id="ticket-screen" class="ticket-screen" width="1200" height="800" tabindex="0" aria-label="TicketPay remote browser"></canvas>

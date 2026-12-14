@@ -7,6 +7,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 class TicketBrowser extends BaseController
 {
     protected const SITE = 'TicketPay';
+    protected const SOCKET = '/run/doujin-ticket-browser/agent.sock';
     protected const URL = 'https://ticketpay.jp/';
 
     private function headers(): void
@@ -76,7 +77,7 @@ class TicketBrowser extends BaseController
     private function agent(array $payload, bool $image = false): array|string
     {
         $curl = curl_init('http://localhost/command');
-        curl_setopt_array($curl, [CURLOPT_UNIX_SOCKET_PATH => '/run/doujin-ticket-browser/agent.sock',
+        curl_setopt_array($curl, [CURLOPT_UNIX_SOCKET_PATH => static::SOCKET,
             CURLOPT_PROXY => '', CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json'], CURLOPT_POSTFIELDS => json_encode($payload),
             CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => $payload['action'] === 'start' ? 45 : 12]);

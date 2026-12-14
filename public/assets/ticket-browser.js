@@ -39,15 +39,15 @@
         event.preventDefault();
         if (busy || active) return;
         busy=true; open.disabled=true; epoch++;
-        status.textContent='Opening TicketPay...';
-        try {await command({action:'start'}); active=true; close.disabled=false; status.textContent='TicketPay | Japan browser';}
+        status.textContent='Opening ' + form.dataset.site + '...';
+        try {await command({action:'start'}); active=true; close.disabled=false; status.textContent=form.dataset.site + ' | Japan browser';}
         catch(error){fail(error);}
         finally {busy=false; open.disabled=active; frame();}
     });
     close.addEventListener('click', async () => {
         if (busy) return;
         busy=true; active=false; epoch++;
-        try {await command({action:'close'}); close.disabled=true; status.textContent='Closed. Browser profile cleared.';}
+        try {await command({action:'close'}); close.disabled=true; status.textContent=form.dataset.site === 'FANZA' ? '已關閉，保留瀏覽器設定檔。' : 'Closed. Browser profile cleared.';}
         catch(error){fail(error);}
         finally {busy=false;open.disabled=false;ctx.clearRect(0,0,1200,800);}
     });
