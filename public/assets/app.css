@@ -43,6 +43,19 @@ a { color: var(--accent-dark); }
 }
 
 .nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.nav-tools { position: relative; }
+.nav-tools summary { cursor: pointer; }
+.nav-tools > div {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 100;
+    padding: 4px;
+    background: #193436;
+    border-radius: 6px;
+}
+.nav-tools > div a { display: block; }
+.nav-tools summary,
 .nav a {
     color: #dbe7e4;
     text-decoration: none;

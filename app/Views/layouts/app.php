@@ -27,6 +27,10 @@
                 <a href="/orders">訂單</a>
                 <a href="/shops">店鋪</a>
                 <a href="/locations">位置</a>
+                <details class="nav-tools">
+                    <summary>工具</summary>
+                    <div><a href="/tools/ticket-browser">Ticketpay</a></div>
+                </details>
             <?php endif; ?>
             <a href="/manage"><?= admin_unlocked() ? '管理中' : '管理' ?></a>
         </nav>
