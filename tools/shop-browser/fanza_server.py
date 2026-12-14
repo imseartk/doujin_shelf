@@ -2,6 +2,7 @@
 import asyncio
 from aiohttp import web
 import native_server
+import server
 
 
 def fanza_site(url):
@@ -18,6 +19,8 @@ class FanzaAgent(native_server.NativeAgent):
 
 
 if __name__ == '__main__':
+    # Authorization and idle cleanup use separate module-level TTL bindings.
+    server.TTL = native_server.TTL = 3 * 60 * 60
     native_server.product_site = fanza_site
     native_server.NativeAgent = FanzaAgent
     asyncio.run(native_server.main())
