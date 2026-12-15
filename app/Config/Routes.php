@@ -42,6 +42,7 @@ $routes->post('tools/shop-browser/command', 'ShopBrowser::command', ['filter' =>
 $routes->post('sources/(:num)/refresh', 'Sources::refresh/$1', ['filter' => 'csrf']);
 
 $routes->get('circles', 'Circles::index');
+$routes->get('circles/c109-review', 'CircleReview::index', ['filter' => 'adminauth']);
 $routes->get('circles/(:num)/books', 'Circles::books/$1');
 $routes->get('circles/(:num)/circlems', 'Circles::circlems/$1');
 $routes->get('circles/(:num)/circlems/candidates', 'Circles::circlemsCandidatesJson/$1');

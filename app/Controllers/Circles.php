@@ -546,6 +546,12 @@ class Circles extends BaseController
 
         $circleModel->update($id, $data);
         $this->syncC108CircleId($id, $circlemsId, $wcid);
+        if ($wcid !== '') {
+            db_connect()->table('c109_circles')->where('event_id', 240)
+                ->where('wcid', $wcid)->where('circle_id', null)
+                ->groupStart()->where('circlems_id', $circlemsId)->orWhere('circlems_id', null)
+                ->orWhere('circlems_id', '')->groupEnd()->update(['circle_id' => $id]);
+        }
 
         $message = '已綁定 Circle.ms 社團。';
         if ($cutWarning !== null) {
