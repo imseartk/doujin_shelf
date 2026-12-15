@@ -57,6 +57,20 @@
     canvas.addEventListener('pointermove',event=>{if(dragging&&Date.now()-lastMove>100){lastMove=Date.now();input({kind:'move',...point(event)});}});
     for(const name of ['pointerup','pointercancel'])canvas.addEventListener(name,event=>{if(dragging)input({kind:'up',...point(event)});dragging=false;});
     canvas.addEventListener('wheel',event=>{if(active){event.preventDefault();input({kind:'wheel',delta:event.deltaY});}},{passive:false});
+    canvas.addEventListener('paste', event => {
+        if (!active || busy || document.activeElement !== canvas) return;
+        event.preventDefault();
+        // The agent types keystrokes: never turn pasted line breaks into Enter.
+        const text = event.clipboardData?.getData('text/plain')
+            .replace(/\r\n|[\r\n\t\u2028\u2029]/g, ' ');
+        if (!text) return;
+        if (/[\x00-\x1f\x7f]/.test(text) || new TextEncoder().encode(text).length > 2000) {
+            status.textContent = '未貼上：文字含控制字元或超過 2000 bytes。';
+            return;
+        }
+        status.textContent = form.dataset.site + ' | Japan browser';
+        input({kind:'text', text});
+    });
     canvas.addEventListener('keydown',event=>{
         if(!active||event.isComposing)return;
         if(event.ctrlKey&&event.key.toLowerCase()==='a'){event.preventDefault();input({kind:'key',key:'Control+A'});}
