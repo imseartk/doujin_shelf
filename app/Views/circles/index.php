@@ -66,7 +66,7 @@
     </select>
     <select name="circlems" aria-label="Circle.ms &#36899;&#21205;">
         <option value="">Circle.ms &#20840;&#37096;</option>
-        <option value="missing-with-booth" <?= $needsCirclems ? 'selected' : '' ?>>&#26377;&#25892;&#20301;&#12289;&#26410;&#36899;&#21205; Circle.ms</option>
+        <option value="missing-with-booth" <?= $needsCirclems ? 'selected' : '' ?>>有攤位或候選、未連動 Circle.ms</option>
     </select>
     <button class="button primary" type="submit">搜尋</button>
     <a class="button ghost" href="/circles">清除</a>
@@ -138,6 +138,19 @@
                         <?php endforeach; ?>
                         <?php if (empty($placements[$circleId])): ?><span class="muted">&#23578;&#26410;&#36899;&#21205; C109</span><?php endif; ?>
                     </div>
+                    <?php if (!empty($review[$circleId])): ?>
+                        <details <?= count($review[$circleId]) === 1 ? 'open' : '' ?>>
+                            <summary>C109 候選（<?= count($review[$circleId]) ?>）</summary>
+                            <div>藏書作者：<?= esc(implode('、', $review[$circleId][0]['c']['authors']) ?: '無資料') ?></div>
+                            <?php foreach ($review[$circleId] as ['p' => $candidate, 'why' => $why]): ?>
+                                <p>
+                                    <strong><?= esc($candidate['circle_name']) ?></strong> ／ <?= esc($candidate['pen_name'] ?: '無筆名') ?><br>
+                                    <?= (int) $candidate['day'] ?>日目 <?= esc($candidate['position_label']) ?> · <?= esc(implode('、', $why)) ?><br>
+                                    <a target="_blank" rel="noopener" href="/circles/<?= $circleId ?>/circlems?event_id=240&amp;q=<?= (int) $candidate['wcid'] ?>">核對綁定 WCID <?= (int) $candidate['wcid'] ?></a>
+                                </p>
+                            <?php endforeach ?>
+                        </details>
+                    <?php endif ?>
                 </td>
                 <td>
                     <div class="circle-social-links">

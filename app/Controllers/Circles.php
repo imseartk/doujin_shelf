@@ -93,9 +93,14 @@ class Circles extends BaseController
             $builder->where($condition, null, false);
             $countBuilder->where($condition, null, false);
         }
+        $review = [];
         if ($needsCirclems) {
+            foreach (\App\Libraries\CircleReviewMatches::find() as $match) {
+                $review[$match['id']][] = $match;
+            }
+            $ids = implode(',', array_map('intval', array_keys($review))) ?: '0';
             $condition = "(c.webcatalog_circle_id IS NULL OR TRIM(c.webcatalog_circle_id) = '')"
-                . ' AND (EXISTS (SELECT 1 FROM c109_circles p WHERE p.circle_id = c.id)'
+                . " AND (c.id IN ($ids) OR EXISTS (SELECT 1 FROM c109_circles p WHERE p.circle_id = c.id)"
                 . ' OR EXISTS (SELECT 1 FROM c108_circles p WHERE p.circle_id = c.id))';
             $builder->where($condition, null, false);
             $countBuilder->where($condition, null, false);
@@ -124,6 +129,7 @@ class Circles extends BaseController
         }
 
         return view('circles/index', [
+            'review' => $review,
             'placements' => $placements,
             'binding' => $binding,
             'needsCirclems' => $needsCirclems,
