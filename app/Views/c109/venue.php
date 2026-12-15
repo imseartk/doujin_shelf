@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C109 全館圖</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;color:#163638;background:white;font:15px system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header,nav,footer{display:flex;align-items:center;padding:8px;gap:5px}
+strong{font-size:18px;margin-right:auto}
+button,select,a{font:inherit;color:inherit;background:white;border:1px solid #bccdca;border-radius:7px;min-height:44px;min-width:44px;display:grid;place-items:center;cursor:pointer}
+button:hover,a:hover{background:#edf6f3}
+select{padding:0 6px}
+nav{padding-top:0}
+nav button{flex:1;padding:0 2px;font-weight:650;font-size:14px}
+button[aria-pressed=true]{background:#116764;color:white;border-color:#116764}
+main{position:relative;flex:1;min-height:0;background:#eaf1f0;overflow:hidden}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
+aside{position:absolute;right:8px;bottom:8px;display:grid;gap:4px}
+@media(orientation:portrait){aside{left:8px;right:auto}}
+@media(orientation:landscape) and (max-height:550px){header{gap:2px;padding:4px}select{padding:0}}
+footer{font-size:12px;color:#485d60;justify-content:center;flex-wrap:wrap}
+footer b{color:#ab460e}
+output{position:absolute;top:8px;left:8px;background:white;color:#962b20}
+@media(orientation:landscape) and (max-height:550px){body{display:grid;grid-template-columns:210px 1fr;grid-template-rows:auto 1fr auto}main{grid-column:2;grid-row:1/4}nav{flex-wrap:wrap;align-content:start}nav button{flex-basis:45%}strong{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+<a href="/c109" aria-label="回 C109" title="回 C109"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 19-7-7 7-7M5 12h14"/></svg></a>
+<strong>C109 全館圖</strong>
+<select aria-label="日期"><option value="1">1日目</option><option value="2">2日目</option><option value="3" selected>3日目</option></select>
+</header>
+<nav><?php foreach (['全館','西12','南12','東123','東7'] as $i=>$label): ?>
+<button data-hall="<?= $i ?>"><?= $label ?></button>
+<?php endforeach ?></nav>
+<main>
+<canvas aria-label="C109 西南東館與連絡通道"></canvas>
+<output role="status"></output>
+<aside>
+<button id="rotate" title="旋轉 90°" aria-label="旋轉 90°">↻</button>
+<button id="plus" title="放大" aria-label="放大">＋</button>
+<button id="minus" title="縮小" aria-label="縮小">−</button>
+</aside>
+</main>
+<footer><b>橘線：西往東</b>　館間通道示意，請依現場引導</footer>
+<script src="/assets/venue109.js?v=<?= filemtime(FCPATH.'assets/venue109.js') ?>"></script>
+</body></html>
