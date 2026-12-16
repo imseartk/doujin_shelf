@@ -6,6 +6,8 @@ import native_server
 
 
 def ticket_site(url):
+    if url == 'https://catch.dmm.co.jp/':
+        return 'dmm-catch'
     if url == 'https://auctions.yahoo.co.jp/':
         return 'yahoo'
     if url == 'https://www.dmm.co.jp/kuji/':
@@ -21,7 +23,8 @@ class TicketAgent(native_server.NativeAgent):
         profile = native_server.ROOT / 'native-ticketpay'
         if native_server.ROOT != native_server.Path('/var/lib/doujin-ticket-browser'):
             raise RuntimeError('Unexpected private profile root')
-        for path in (profile, native_server.ROOT / 'native-fanza', native_server.ROOT / 'native-yahoo'):
+        for path in (profile, native_server.ROOT / 'native-fanza', native_server.ROOT / 'native-yahoo',
+                     native_server.ROOT / 'native-dmm-catch'):
             if path.exists():
                 shutil.rmtree(path)
 

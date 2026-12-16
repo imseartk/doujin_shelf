@@ -33,6 +33,7 @@
                         <a href="/tools/ticket-browser">Ticketpay</a>
                         <a href="/tools/fanza-browser">FANZA</a>
                         <a href="/tools/yahoo-browser" style="white-space:nowrap">Yahoo! 日本拍賣</a>
+                        <a href="/tools/dmm-catch">DMM Catch</a>
                     </div>
                 </details>
             <?php endif; ?>
