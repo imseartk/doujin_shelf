@@ -20,7 +20,10 @@ class TicketBrowser extends BaseController
     public function index(): string
     {
         $this->headers();
-        return view('ticket_browser/index', ['browserSite' => static::SITE]);
+        return view('ticket_browser/index', [
+            'browserSite' => static::SITE,
+            'persistent' => static::SOCKET !== self::SOCKET,
+        ]);
     }
 
     public function command(): ResponseInterface

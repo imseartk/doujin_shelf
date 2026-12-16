@@ -47,7 +47,7 @@
     close.addEventListener('click', async () => {
         if (busy) return;
         busy=true; active=false; epoch++;
-        try {await command({action:'close'}); close.disabled=true; status.textContent=form.dataset.site === 'FANZA' ? '已關閉，保留瀏覽器設定檔。' : 'Closed. Browser profile cleared.';}
+        try {await command({action:'close'}); close.disabled=true; status.textContent=form.dataset.persistent === '1' ? '已關閉，保留瀏覽器設定檔。' : 'Closed. Browser profile cleared.';}
         catch(error){fail(error);}
         finally {busy=false;open.disabled=false;ctx.clearRect(0,0,1200,800);}
     });

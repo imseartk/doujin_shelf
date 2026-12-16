@@ -6,7 +6,7 @@ import server
 
 
 def fanza_site(url):
-    if url != 'https://www.dmm.co.jp/kuji/':
+    if url not in ('https://www.dmm.co.jp/kuji/', 'https://catch.dmm.co.jp/'):
         raise ValueError('Unsupported URL')
     return 'fanza'
 
