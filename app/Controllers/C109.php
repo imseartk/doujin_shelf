@@ -97,7 +97,7 @@ class C109 extends BaseController
                 ->update(['update_read' => 1]);
         }
 
-        return redirect()->back()->with('message', '已標記通知為已讀。');
+        return $this->noticeResponse('已標記通知為已讀。');
     }
 
     public function readAllNotices(): ResponseInterface
@@ -107,7 +107,18 @@ class C109 extends BaseController
             ->where('update_notice_text IS NOT NULL', null, false)
             ->update(['update_read' => 1]);
 
-        return redirect()->back()->with('message', '已標記所有 C109 通知為已讀。');
+        return $this->noticeResponse('已標記所有 C109 通知為已讀。');
+    }
+
+    private function noticeResponse(string $message): ResponseInterface
+    {
+        if (!$this->request->isAJAX()) {
+            return redirect()->back()->with('message', $message);
+        }
+        return $this->response->setJSON([
+            'html' => view('c109/notices', ['unreadNotices' => $this->unreadNotices(db_connect())]),
+            'csrf' => csrf_hash(),
+        ]);
     }
 
     public function linkLocalCircle(int $id): ResponseInterface

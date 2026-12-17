@@ -22,6 +22,44 @@
         image.src=source.src;image.alt=source.alt;dialog.showModal();
     }));
     dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
+    // Only send the next POST once the previous response has rotated the CSRF token.
+    let queue=Promise.resolve();
+    function post(url,data) {
+        const task=queue.then(async ()=>{
+            data.set(csrf.name,csrf.value);
+            const response=await fetch(url,{method:'POST',body:data,headers:{'X-Requested-With':'XMLHttpRequest'}});
+            const result=await response.json();
+            if(result.csrf) {
+                csrf.value=result.csrf;
+                document.querySelectorAll(`input[name="${csrf.name}"]`).forEach(input=>input.value=result.csrf);
+            }
+            if(!response.ok) throw new Error(result.message || '更新失敗，請重新整理後再試。');
+            return result;
+        });
+        queue=task.catch(()=>{});
+        return task;
+    }
+    const notices=document.querySelector('#c109-notices');
+    notices?.addEventListener('submit',async event=>{
+        event.preventDefault();
+        if(notices.getAttribute('aria-busy')==='true')return;
+        const error=document.querySelector('#c109-notice-error');
+        error.hidden=true;
+        notices.setAttribute('aria-busy','true');
+        const buttons=notices.querySelectorAll('button');
+        buttons.forEach(b=>b.disabled=true);
+        try {
+            const result=await post(event.target.action,new FormData(event.target));
+            if(typeof result.html!=='string')throw new Error();
+            notices.innerHTML=result.html;
+        } catch {
+            error.textContent='通知更新失敗，請重試或重新整理頁面。';
+            error.hidden=false;
+        } finally {
+            notices.removeAttribute('aria-busy');
+            buttons.forEach(b=>b.disabled=false);
+        }
+    });
     let busy=false;
     async function save(row, trackOnly=false) {
         if(busy)return;
@@ -29,7 +67,7 @@
         const controls=rows.flatMap(r=>[...r.querySelectorAll('button,input,select,textarea')]);
         controls.forEach(c=>c.disabled=true);
         const status=row.querySelector('.c109-save-status');status.textContent='儲存中…';
-        const data=new FormData();data.append(csrf.name,csrf.value);
+        const data=new FormData();
         data.append('action',trackOnly?'track':(row.dataset.circleId==='0'?'bind':'save'));
         data.append('circle_id',row.dataset.circleId);
         if(!trackOnly) {
@@ -37,13 +75,8 @@
             data.append('note',row.querySelector('[data-field="note"]').value);
         }
         try {
-            const response=await fetch(`/c109/circles/${row.dataset.boothId}/preferences`,{method:'POST',body:data,headers:{'X-Requested-With':'XMLHttpRequest'}});
-            const result=await response.json();
-            if(result.csrf) {
-                csrf.value=result.csrf;
-                document.querySelectorAll(`input[name="${csrf.name}"]`).forEach(input=>input.value=result.csrf);
-            }
-            if(!response.ok || !result.circle)throw new Error(result.message || '儲存失敗，請重新整理後再試。');
+            const result=await post(`/c109/circles/${row.dataset.boothId}/preferences`,data);
+            if(!result.circle)throw new Error(result.message || '儲存失敗，請重新整理後再試。');
             const circle=result.circle;
             rows.filter(r=>r.dataset.circleId===String(circle.id)||result.booth_ids.includes(Number(r.dataset.boothId))).forEach(r=>{
                 r.dataset.circleId=String(circle.id);
