@@ -17,6 +17,10 @@ nav button{flex:1;padding:0 2px;font-weight:650;font-size:14px}
 button[aria-pressed=true]{background:#116764;color:white;border-color:#116764}
 main{position:relative;flex:1;min-height:0;background:#eaf1f0;overflow:hidden}
 canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
+#streets{pointer-events:none;opacity:.76}
+#streetState{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:12px;background:white;color:#894114;pointer-events:none;white-space:nowrap}
+#google{display:flex;align-items:center;gap:4px;color:#0757ba;font-weight:bold;padding:4px 8px;min-height:38px;border:1px solid #bccdca;text-decoration:none}
+@media(max-width:380px){strong{font-size:14px}nav{gap:2px}nav button{font-size:12px}}
 aside{position:absolute;right:8px;bottom:8px;display:grid;gap:4px}
 #fix{position:absolute;top:8px;left:8px;right:8px;pointer-events:none;text-align:center;font-size:13px;font-weight:600}
 #fix:not(:empty){background:#fffffff2;padding:6px;border-radius:5px}
@@ -29,6 +33,12 @@ footer{font-size:12px;color:#485d60;justify-content:center;flex-wrap:wrap}
 footer b{color:#ab460e}
 output{position:absolute;top:8px;left:8px;background:white;color:#962b20}
 @media(orientation:landscape) and (max-height:550px){body{display:grid;grid-template-columns:210px 1fr;grid-template-rows:auto 1fr auto}main{grid-column:2;grid-row:1/4}nav{flex-wrap:wrap;align-content:start}nav button{flex-basis:45%}strong{font-size:14px}}
+@media(orientation:landscape) and (max-height:550px){
+header strong{display:none}
+header{justify-content:space-between}
+#locate{white-space:nowrap;padding:0 6px}
+footer{padding:3px 6px}
+}
 </style>
 </head>
 <body>
@@ -38,11 +48,13 @@ output{position:absolute;top:8px;left:8px;background:white;color:#962b20}
 <button id="locate" aria-pressed="false">定位</button>
 <select aria-label="日期"><option value="1">1日目</option><option value="2">2日目</option><option value="3" selected>3日目</option></select>
 </header>
-<nav><?php foreach (['全館','西12','南12','東123','東7'] as $i=>$label): ?>
+<nav><button id="area">周邊</button><?php foreach (['全館','西12','南12','東123','東7'] as $i=>$label): ?>
 <button data-hall="<?= $i ?>"><?= $label ?></button>
 <?php endforeach ?></nav>
 <main>
-<canvas aria-label="C109 西南東館與連絡通道"></canvas>
+<canvas id="streets" aria-hidden="true"></canvas>
+<canvas id="venue" aria-label="C109 西南東館與連絡通道"></canvas>
+<div id="streetState"></div>
 <div id="fix"></div>
 <output role="status"></output>
 <aside>
@@ -52,6 +64,7 @@ output{position:absolute;top:8px;left:8px;background:white;color:#962b20}
 <button id="minus" title="縮小" aria-label="縮小">−</button>
 </aside>
 </main>
-<footer><b>橘線：西往東</b> 通道與定位為估算，依現場引導 · <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル加工</a></footer>
+<footer><a id="google" href="https://www.google.com/maps/dir/?api=1&amp;destination=Tokyo%20Big%20Sight%2C%20Ariake%2C%20Tokyo%2C%20Japan&amp;travelmode=walking" target="_blank" rel="noopener noreferrer">Google Maps 步行到會場 ↗</a>
+<span><b>橘線：西往東</b> 通道與定位為估算，依現場引導 · <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル加工</a></span></footer>
 <script src="/assets/venue109.js?v=<?= filemtime(FCPATH.'assets/venue109.js') ?>"></script>
 </body></html>

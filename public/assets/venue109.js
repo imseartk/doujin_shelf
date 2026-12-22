@@ -1,5 +1,7 @@
 (() => {
-    const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+    const canvas = document.querySelector('#venue'), ctx = canvas.getContext('2d');
+    const streets=document.querySelector('#streets'), bg=streets.getContext('2d');
+    const area=document.querySelector('#area'), streetState=document.querySelector('#streetState');
     const day = document.querySelector('select'), status = document.querySelector('output');
     const buttons = [...document.querySelectorAll('[data-hall]')];
     const quarter = Math.PI / 2;
@@ -11,6 +13,7 @@
         const dy=(1-Math.asinh(Math.tan(lat*rad))/Math.PI)*16777216-51634*256-300;
         return [478+dx*Math.cos(north)-dy*Math.sin(north),557+dx*Math.sin(north)+dy*Math.cos(north)];
     }
+    const station=project(35.63449,139.79156);
     const halls = [
         ['W12','西 1・2',898,337,193,144,-rad],
         ['S12','南 1・2',954,130,160,88,-quarter-rad],
@@ -38,6 +41,7 @@
     }
     function select(i) {
         focus=i;
+        area.setAttribute('aria-pressed',i===-2);
         buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
     }
     function go(i) {
@@ -46,6 +50,18 @@
         const [, ,cx,cy,width,height,r] = halls[i-1] || ['', '',592,347,850,630,portrait?quarter:0];
         angle=-r;
         fit=Math.min((w-32)/(portrait?630:850),(h-40)/(portrait?850:630));
+        if(i===-2){
+            // Fit station and all four roofs north-up in the same Mercator frame.
+            angle=-north;
+            const pts=[station,...halls.flatMap(([, ,a,b,l,m,r])=>[-1,1].flatMap(s=>[-1,1].map(t=>
+                [a+s*l/2*Math.cos(r)-t*m/2*Math.sin(r),b+s*l/2*Math.sin(r)+t*m/2*Math.cos(r)])))];
+            const xs=pts.map(([a,b])=>a*Math.cos(angle)-b*Math.sin(angle));
+            const ys=pts.map(([a,b])=>a*Math.sin(angle)+b*Math.cos(angle));
+            const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+            z=Math.min((w-66)/(right-left),(h-100)/(bottom-top));
+            x=w/2-z*(left+right)/2;y=h/2-z*(top+bottom)/2;
+            redraw();return;
+        }
         z=i ? Math.min((w-20)/width,(h-20)/height) : fit;
         x=w/2-z*(cx*Math.cos(angle)-cy*Math.sin(angle));
         y=h/2-z*(cx*Math.sin(angle)+cy*Math.cos(angle));
@@ -54,16 +70,60 @@
     function resize() {
         w=canvas.clientWidth; h=canvas.clientHeight;
         const d=Math.min(devicePixelRatio,2);
-        canvas.width=w*d; canvas.height=h*d;
+        streets.width=canvas.width=w*d; streets.height=canvas.height=h*d;
+        bg.setTransform(d,0,0,d,0,0);
         ctx.setTransform(d,0,0,d,0,0);
         points.clear();
-        go(focus<0?0:focus);
+        if(focus===-1&&follow&&fix)recenter();
+        else go(focus===-1?0:focus);
+    }
+    // Invert the canvas camera back to GSI tile pixels. Never send GPS coordinates.
+    const tiles=new Map();
+    let lastView='';
+    function streetLayer(){
+        const key=[x,y,z,angle,w,h].join(',');
+        if(key===lastView)return;
+        lastView=key;
+        bg.clearRect(0,0,w,h);
+        const level=Math.max(14,Math.min(18,Math.round(17+Math.log2(z*1.35))));
+        const size=256*2**(17-level),r=angle+north,c=Math.cos(r),s=Math.sin(r);
+        const u=x+z*(478*Math.cos(angle)-557*Math.sin(angle));
+        const v=y+z*(478*Math.sin(angle)+557*Math.cos(angle));
+        const ox=116433*256+435,oy=51634*256+300;
+        const col=(ox+((w/2-u)*c+(h/2-v)*s)/z)/size;
+        const row=(oy+((h/2-v)*c-(w/2-u)*s)/z)/size;
+        const dx=(w*Math.abs(c)+h*Math.abs(s))/(2*z*size);
+        const dy=(h*Math.abs(c)+w*Math.abs(s))/(2*z*size);
+        bg.save();bg.translate(u,v);bg.rotate(r);bg.scale(z,z);
+        let failed=false;
+        for(let i=Math.floor(col-dx);i<=Math.floor(col+dx);i++){
+            for(let j=Math.floor(row-dy);j<=Math.floor(row+dy);j++){
+                const a=i*size-ox,b=j*size-oy;
+                if(a>3000||b>3000||a+size< -3000||b+size< -3000)continue;
+                const id=level+'/'+i+'/'+j;
+                let img=tiles.get(id);
+                if(!img){
+                    img=new Image();
+                    img.referrerPolicy='no-referrer';
+                    img.onload=img.onerror=()=>{lastView='';redraw()};
+                    img.src='https://cyberjapandata.gsi.go.jp/xyz/std/'+id+'.png';
+                }
+                tiles.delete(id);tiles.set(id,img);
+                if(img.naturalWidth)bg.drawImage(img,a,b,size+.6/z,size+.6/z);
+                else if(img.complete)failed=true;
+            }
+        }
+        const budget=Math.max(120,(Math.ceil(dx*2)+2)*(Math.ceil(dy*2)+2));
+        while(tiles.size>budget)tiles.delete(tiles.keys().next().value);
+        bg.restore();
+        streetState.textContent=failed?'部分街道圖未載入':'';
     }
     function redraw() {
         if (!frame) frame=requestAnimationFrame(draw);
     }
     function draw() {
         frame=0;
+        streetLayer();
         ctx.clearRect(0,0,w,h);
         ctx.save();
         ctx.translate(x,y); ctx.rotate(angle); ctx.scale(z,z);
@@ -78,9 +138,9 @@
         line(corridors,'#fff',15);
         halls.forEach(([, ,cx,cy,a,b,r],i)=>{
             ctx.save(); ctx.translate(cx,cy); ctx.rotate(r);
-            ctx.fillStyle='white';ctx.fillRect(-a/2,-b/2,a,b);
+            ctx.fillStyle=z<.85?'#d9eeea':'white';ctx.fillRect(-a/2,-b/2,a,b);
             const img=images[i];
-            if(img?.naturalWidth) ctx.drawImage(img,-a/2,-b/2,a,b);
+            if(img?.naturalWidth && z>=.85) ctx.drawImage(img,-a/2,-b/2,a,b);
             ctx.strokeStyle='#527773';ctx.lineWidth=1/z;
             ctx.strokeRect(-a/2,-b/2,a,b);
             ctx.restore();
@@ -102,7 +162,14 @@
             ctx.beginPath();ctx.roundRect(u-half,v-13,half*2,26,5);ctx.fill();
             ctx.fillStyle=dark?'white':'#913807';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,u,v);
         }
-        if(z<fit*2.5) halls.forEach(([,t,a,b])=>label(a,b,t));
+        const [sx,sy]=station;
+        const px=x+z*(sx*Math.cos(angle)-sy*Math.sin(angle)),py=y+z*(sx*Math.sin(angle)+sy*Math.cos(angle));
+        ctx.fillStyle='#162d65';ctx.beginPath();ctx.arc(px,py,6,0,Math.PI*2);ctx.fill();
+        if(px>=0&&px<w&&py>=0&&py<h){
+            const shift=(Math.max(68,Math.min(w-68,px))-px)/z,offset=(py<65?24:-24)/z;
+            label(sx+shift*Math.cos(angle)+offset*Math.sin(angle),sy-shift*Math.sin(angle)+offset*Math.cos(angle),'國際展示場站');
+        }
+        if(z<Math.max(.85,fit*2.5)) halls.forEach(([,t,a,b])=>label(a,b,t));
         label(768,484,'連絡橋 2F',false);
         label(522,552,'東館通道',false);
         label(922,465,'西中庭 上2F',false);
@@ -173,7 +240,7 @@
             if(epoch!==current)return;
             const {latitude,longitude,accuracy}=coords;
             const [a,b]=project(latitude,longitude);
-            if(!Number.isFinite(a+b+accuracy)||a<130||a>1060||b<0||b>700){
+            if(!Number.isFinite(a+b+accuracy)||Math.hypot(a-592,b-347)*meters>2200){
                 fix=null;notice='會場範圍外';report();return;
             }
             fix={xy:[a,b],accuracy,time:timestamp};
@@ -190,7 +257,7 @@
     // Preserve the map point beneath the moving gesture midpoint.
     function move(a,b,u,v,f,r) {
         follow=false;
-        const next=Math.max(fit*.75,Math.min(60,z*f)), k=next/z;
+        const next=Math.max(fit*.35,Math.min(60,z*f)), k=next/z;
         const dx=x-a,dy=y-b;
         x=u+k*(dx*Math.cos(r)-dy*Math.sin(r));
         y=v+k*(dx*Math.sin(r)+dy*Math.cos(r));
@@ -221,7 +288,8 @@
         document.getElementById(id).onclick=()=>move(w/2,h/2,w/2,h/2,f,r);
     }
     buttons.forEach((b,i)=>b.onclick=()=>{follow=false;go(i)});
+    area.onclick=()=>{follow=false;go(-2)};
     day.onchange=load;
     new ResizeObserver(resize).observe(canvas);
-    resize();load();
+    focus=-2;resize();load();
 })();
