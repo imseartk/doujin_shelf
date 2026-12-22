@@ -18,6 +18,11 @@ button[aria-pressed=true]{background:#116764;color:white;border-color:#116764}
 main{position:relative;flex:1;min-height:0;background:#eaf1f0;overflow:hidden}
 canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
 aside{position:absolute;right:8px;bottom:8px;display:grid;gap:4px}
+#fix{position:absolute;top:8px;left:8px;right:8px;pointer-events:none;text-align:center;font-size:13px;font-weight:600}
+#fix:not(:empty){background:#fffffff2;padding:6px;border-radius:5px}
+#locate{font-size:14px;padding:0 10px}
+#center:disabled{display:none}
+footer a{display:inline;border:0;min-height:0;color:inherit}
 @media(orientation:portrait){aside{left:8px;right:auto}}
 @media(orientation:landscape) and (max-height:550px){header{gap:2px;padding:4px}select{padding:0}}
 footer{font-size:12px;color:#485d60;justify-content:center;flex-wrap:wrap}
@@ -30,6 +35,7 @@ output{position:absolute;top:8px;left:8px;background:white;color:#962b20}
 <header>
 <a href="/c109" aria-label="回 C109" title="回 C109"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 19-7-7 7-7M5 12h14"/></svg></a>
 <strong>C109 全館圖</strong>
+<button id="locate" aria-pressed="false">定位</button>
 <select aria-label="日期"><option value="1">1日目</option><option value="2">2日目</option><option value="3" selected>3日目</option></select>
 </header>
 <nav><?php foreach (['全館','西12','南12','東123','東7'] as $i=>$label): ?>
@@ -37,13 +43,15 @@ output{position:absolute;top:8px;left:8px;background:white;color:#962b20}
 <?php endforeach ?></nav>
 <main>
 <canvas aria-label="C109 西南東館與連絡通道"></canvas>
+<div id="fix"></div>
 <output role="status"></output>
 <aside>
+<button id="center" title="回到我的位置" aria-label="回到我的位置" disabled><svg width="24" height="24" viewBox="0 0 24 24" stroke="#0757ba" fill="none" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="#0757ba"/><path d="M12 0v4m0 8v0m0 8v4M0 12h4m16 0h4"/></svg></button>
 <button id="rotate" title="旋轉 90°" aria-label="旋轉 90°">↻</button>
 <button id="plus" title="放大" aria-label="放大">＋</button>
 <button id="minus" title="縮小" aria-label="縮小">−</button>
 </aside>
 </main>
-<footer><b>橘線：西往東</b>　館間通道示意，請依現場引導</footer>
+<footer><b>橘線：西往東</b> 通道與定位為估算，依現場引導 · <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル加工</a></footer>
 <script src="/assets/venue109.js?v=<?= filemtime(FCPATH.'assets/venue109.js') ?>"></script>
 </body></html>
