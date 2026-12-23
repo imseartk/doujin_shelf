@@ -5,7 +5,7 @@
     $hall = $hall ?? '';
     $block = $block ?? '';
     $blockOptions = $blockOptions ?? [];
-    $pageUrl = static function (int $targetPage) use ($q, $day, $relation, $priority, $hall, $block): string {
+    $pageUrl = static function (int $targetPage) use ($q, $day, $relation, $priority, $hall, $block, $works): string {
         $params = array_filter([
             'q' => $q,
             'day' => $day,
@@ -13,6 +13,7 @@
             'priority' => $priority,
             'hall' => $hall,
             'block' => $block,
+            'works' => $works,
             'page' => $targetPage > 1 ? $targetPage : '',
         ], static fn ($value) => $value !== '' && $value !== null);
 
@@ -81,6 +82,7 @@
         <option value="ignore" <?= $priority === 'ignore' ? 'selected' : '' ?>>忽略</option>
         <option value="blacklist" <?= $priority === 'blacklist' ? 'selected' : '' ?>>黑名單</option>
     </select>
+    <?= $this->include('c109/work_filter') ?>
     <button class="button primary" type="submit">搜尋</button>
     <a class="button ghost" href="/c109">清除</a>
 </form>

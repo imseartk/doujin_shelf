@@ -8,6 +8,7 @@
         'tracked' => $tracked,
         'priority' => $priority,
         'c109' => $binding,
+        'works' => $works,
         'circlems' => $needsCirclems ? 'missing-with-booth' : '',
         'page' => $page > 1 ? $page : '',
     ], static fn ($value) => $value !== '' && $value !== null);
@@ -26,12 +27,13 @@
         ], static fn ($url) => ! empty($url));
     };
 
-    $pageUrl = static function (int $targetPage) use ($q, $tracked, $priority, $binding, $needsCirclems): string {
+    $pageUrl = static function (int $targetPage) use ($q, $tracked, $priority, $binding, $needsCirclems, $works): string {
         $params = array_filter([
             'q' => $q,
             'tracked' => $tracked,
             'priority' => $priority,
             'c109' => $binding,
+            'works' => $works,
             'circlems' => $needsCirclems ? 'missing-with-booth' : '',
             'page' => $targetPage > 1 ? $targetPage : '',
         ], static fn ($value) => $value !== '' && $value !== null);
@@ -68,6 +70,7 @@
         <option value="">Circle.ms &#20840;&#37096;</option>
         <option value="missing-with-booth" <?= $needsCirclems ? 'selected' : '' ?>>有攤位或候選、未連動 Circle.ms</option>
     </select>
+    <?= $this->include('c109/work_filter') ?>
     <button class="button primary" type="submit">搜尋</button>
     <a class="button ghost" href="/circles">清除</a>
 </form>

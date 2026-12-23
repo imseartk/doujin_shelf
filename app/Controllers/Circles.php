@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\CirclemsClient;
+use App\Libraries\C109Works;
 use App\Models\CircleModel;
 use App\Models\CirclemsTokenModel;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -93,6 +94,16 @@ class Circles extends BaseController
             $builder->where($condition, null, false);
             $countBuilder->where($condition, null, false);
         }
+        $workSummaries = C109Works::summaries();
+        $works = $this->request->getGet('works');
+        $works = is_string($works) && isset(C109Works::FILTERS[$works]) ? $works : '';
+        if ($works !== '') {
+            $wcids = C109Works::matchingBooths($workSummaries, $works);
+            foreach ([$builder, $countBuilder] as $query) {
+                $query->whereIn('c.id', $db->table('c109_circles')->select('circle_id')
+                    ->where('event_id', 240)->whereIn('wcid', $wcids ?: [0]));
+            }
+        }
         $review = [];
         if ($needsCirclems) {
             foreach (\App\Libraries\CircleReviewMatches::find() as $match) {
@@ -129,7 +140,8 @@ class Circles extends BaseController
         }
 
         return view('circles/index', [
-            'workSummaries' => \App\Libraries\C109Works::summaries(),
+            'workSummaries' => $workSummaries,
+            'works' => $works,
             'review' => $review,
             'placements' => $placements,
             'binding' => $binding,

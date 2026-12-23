@@ -57,6 +57,16 @@ class C109 extends BaseController
         $this->applyFilters($countBuilder, $q, $day, $relation, $priority);
         $applyLocation($countBuilder);
 
+        $workSummaries = C109Works::summaries();
+        $works = $this->request->getGet('works');
+        $works = is_string($works) && isset(C109Works::FILTERS[$works]) ? $works : '';
+        if ($works !== '') {
+            $wcids = C109Works::matchingBooths($workSummaries, $works);
+            foreach ([$builder, $countBuilder] as $query) {
+                $query->whereIn('c108.wcid', $wcids ?: [0]);
+            }
+        }
+
         $total = (int) $countBuilder->get()->getRow('total');
         $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
         $page = min($page, $totalPages);
@@ -73,7 +83,8 @@ class C109 extends BaseController
             ->getResultArray();
 
         return view('c109/index', [
-            'workSummaries' => C109Works::summaries(),
+            'workSummaries' => $workSummaries,
+            'works' => $works,
             'rows' => $rows,
             'hall' => $hall,
             'block' => $block,
