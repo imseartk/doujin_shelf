@@ -124,6 +124,7 @@
                     </td>
                     <td>
                         <div class="title-main"><?= esc($row['position_label'] ?? '') ?></div>
+                        <?= view('c109/work_button', ['booth' => $row, 'workSummaries' => $workSummaries ?? []]) ?>
                         <div class="muted">
                             <?= esc(trim((string) ($row['map_name'] ?? '') . ' ' . (string) ($row['area_name'] ?? '') . ' ' . (string) ($row['space_label'] ?? ''))) ?>
                         </div>
@@ -195,4 +196,5 @@
 #c109-image-dialog img { display:block; width:auto; height:auto; max-width:85vw; max-height:78dvh; object-fit:contain; }
 </style>
 <script src="/assets/c109-list.js?v=<?= filemtime(FCPATH . 'assets/c109-list.js') ?>" defer></script>
+<?= $this->include('c109/work_dialog') ?>
 <?= $this->endSection() ?>

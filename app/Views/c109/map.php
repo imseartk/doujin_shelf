@@ -150,6 +150,7 @@
                     data-description="<?= esc($row['description'] ?? '') ?>"
                     data-webcatalog-url="<?= ! empty($row['wcid']) ? esc('https://webcatalog.circle.ms/circle/' . (int) $row['wcid']) : '' ?>"
                     data-wcid="<?= esc((string) ($row['wcid'] ?? '')) ?>"
+                    data-work-count="<?= (int) ($workSummaries[$row['wcid'] ?? 0]['total'] ?? 0) ?>"
                     data-note="<?= esc($row['note'] ?? '') ?>"
                     data-image="<?= esc($imageUrl) ?>"
                     data-raw-xpos="<?= esc((string) ($row['xpos'] ?? '')) ?>"
@@ -208,9 +209,9 @@
                         <button class="button small ghost js-c108-map-toggle-track" type="button" hidden>追蹤</button>
                         <button class="button small js-c108-map-load-works" type="button">顯示頒布物</button>
                     </div>
-                    <div class="c108-map-works js-c108-map-works" hidden></div>
                 </div>
             </div>
+            <div class="work109-list js-c108-map-works" aria-live="polite" hidden></div>
         </section>
     </div>
 <?php endif; ?>
@@ -362,7 +363,9 @@ $(function () {
 
         var $webcatalog = $('.js-c108-map-webcatalog');
         $webcatalog.prop('hidden', !webcatalogUrl).attr('href', webcatalogUrl || '#');
-        $('.js-c108-map-load-works').prop('disabled', !currentWcid).text('顯示頒布物');
+        const count = Number($marker.data('work-count'));
+        $('.js-c108-map-load-works').prop('disabled', !currentWcid).text(count ? '查看作品 ' + count : '顯示頒布物');
+        if (count) window.C109Works.load($works[0], currentWcid);
         $('.js-c108-map-note-state').text('');
         applyLocalCircleState({ id: currentLocalCircleId, is_tracked: currentIsTracked, note: note === '未設定' ? '' : note });
         $('.js-c108-map-link-local').text('加入社團');
@@ -376,6 +379,7 @@ $(function () {
         }
 
         $modal.prop('hidden', false);
+        $modal.find('.c108-map-modal-card').scrollTop(0);
     });
 
     function loadCircleImage(wcid, $marker) {
@@ -423,21 +427,8 @@ $(function () {
     $('.js-c108-map-load-works').on('click', function () {
         if (!currentWcid) return;
 
-        var $button = $(this);
-        $button.prop('disabled', true).text('讀取中...');
-        $works.prop('hidden', false).html('<div class="muted">讀取頒布物中...</div>');
-
-        $.getJSON('/c109/works/' + encodeURIComponent(currentWcid))
-            .done(function (response) {
-                renderWorks(response.items || []);
-            })
-            .fail(function (xhr) {
-                var response = xhr.responseJSON || {};
-                $works.html($('<div class="notice error"></div>').text(response.message || '讀取頒布物失敗。'));
-            })
-            .always(function () {
-                $button.prop('disabled', false).text('重新讀取頒布物');
-            });
+        if ($works.prop('hidden')) window.C109Works.load($works[0], currentWcid);
+        $works[0].scrollIntoView({block: 'nearest'});
     });
 
     $('.js-c108-map-link-local').on('click', function () {
@@ -515,38 +506,10 @@ $(function () {
         });
     });
 
-    function renderWorks(items) {
-        $works.empty();
-        if (!items.length) {
-            $works.html('<div class="muted">沒有頒布物資料。</div>');
-            return;
-        }
-
-        items.forEach(function (item) {
-            var $card = $('<article class="c108-work-card"></article>');
-            if (item.image_url) {
-                $('<img alt="">').attr('src', item.image_url).appendTo($card);
-            } else {
-                $card.addClass('c108-work-card-no-image');
-            }
-            var $body = $('<div></div>').appendTo($card);
-            $('<h3></h3>').text(item.name || '(no title)').appendTo($body);
-            var meta = [];
-            if (item.new_book) meta.push('新刊');
-            if (item.price !== null && item.price !== undefined) meta.push('¥' + item.price);
-            if (item.page) meta.push(item.page + 'p');
-            if (item.size) meta.push(item.size);
-            if (item.r18) meta.push('R18');
-            if (item.update_date) meta.push(item.update_date);
-            if (meta.length) $('<div class="muted"></div>').text(meta.join(' / ')).appendTo($body);
-            if (item.introduction) $('<p></p>').text(item.introduction).appendTo($body);
-            $card.appendTo($works);
-        });
-    }
 
     $('.js-c108-map-modal-close').on('click', closeCircleModal);
     $(document).on('keydown', function (event) {
-        if (event.key === 'Escape') {
+        if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
             closeCircleModal();
         }
     });
@@ -554,4 +517,5 @@ $(function () {
     setTimeout(focusSearchMarker, 120);
 });
 </script>
+<?= $this->include('c109/work_dialog') ?>
 <?= $this->endSection() ?>

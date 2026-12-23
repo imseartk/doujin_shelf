@@ -121,7 +121,7 @@ class Circles extends BaseController
 
         $placements = [];
         if ($circles !== []) {
-            $rows = $db->table('c109_circles')->select('id, circle_id, day, map_filename, position_label, circle_name')
+            $rows = $db->table('c109_circles')->select('id, circle_id, wcid, day, map_filename, position_label, circle_name')
                 ->whereIn('circle_id', array_column($circles, 'id'))->orderBy('day')->orderBy('position_label')->get()->getResultArray();
             foreach ($rows as $row) {
                 $placements[(int) $row['circle_id']][] = $row;
@@ -129,6 +129,7 @@ class Circles extends BaseController
         }
 
         return view('circles/index', [
+            'workSummaries' => \App\Libraries\C109Works::summaries(),
             'review' => $review,
             'placements' => $placements,
             'binding' => $binding,

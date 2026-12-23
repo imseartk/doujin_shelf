@@ -134,6 +134,7 @@
                     <input class="circle-kana-input" form="<?= esc($formId) ?>" name="name_kana" value="<?= esc($circle['name_kana'] ?? '') ?>" placeholder="首字 / 讀音">
                     <div class="js-c109-placements">
                         <?php foreach (($placements[$circleId] ?? []) as $placement): ?>
+                            <?= view('c109/work_button', ['booth' => $placement, 'workSummaries' => $workSummaries ?? []]) ?>
                             <div><a href="/c109/map?<?= esc(http_build_query(['day' => $placement['day'], 'map' => $placement['map_filename'], 'q' => $placement['position_label'], 'relation' => 'all'])) ?>">C109 <?= esc($placement['position_label']) ?></a></div>
                         <?php endforeach; ?>
                         <?php if (empty($placements[$circleId])): ?><span class="muted">&#23578;&#26410;&#36899;&#21205; C109</span><?php endif; ?>
@@ -288,4 +289,5 @@
 </dialog>
 <link rel="stylesheet" href="/assets/circle-books.css?v=<?= filemtime(FCPATH . 'assets/circle-books.css') ?>">
 <script src="/assets/circle-books.js?v=<?= filemtime(FCPATH . 'assets/circle-books.js') ?>" defer></script>
+<?= $this->include('c109/work_dialog') ?>
 <?= $this->endSection() ?>

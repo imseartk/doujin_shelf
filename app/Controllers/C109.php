@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\CirclemsClient;
+use App\Libraries\C109Works;
 use App\Models\CircleModel;
 use App\Models\CirclemsTokenModel;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -72,6 +73,7 @@ class C109 extends BaseController
             ->getResultArray();
 
         return view('c109/index', [
+            'workSummaries' => C109Works::summaries(),
             'rows' => $rows,
             'hall' => $hall,
             'block' => $block,
@@ -403,6 +405,7 @@ class C109 extends BaseController
         }
 
         return view('c109/map', [
+            'workSummaries' => C109Works::summaries(),
             'rows' => $rows,
             'positionRows' => $positionRows,
             'maps' => $maps,
@@ -552,8 +555,24 @@ class C109 extends BaseController
         ]);
     }
 
+    public function workImage(int $wcid, string $workId): ResponseInterface
+    {
+        $row = db_connect()->table('c109_works')->select('image_mime, image_data')
+            ->where(['wcid' => $wcid, 'work_id' => $workId])->get()->getRowArray();
+        if (empty($row['image_data']) || ! in_array($row['image_mime'], ['image/webp', 'image/jpeg', 'image/png', 'image/gif'], true)) {
+            return $this->response->setStatusCode(404)->setBody('');
+        }
+        return $this->response->setHeader('Cache-Control', 'private, no-store')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setContentType($row['image_mime'])->setBody($row['image_data']);
+    }
+
     public function works(int $wcid): ResponseInterface
     {
+        $archive = C109Works::items($wcid);
+        if ($archive !== null) {
+            return $this->response->setJSON(['items' => array_map([$this, 'formatWorkItem'], $archive)]);
+        }
         if ($wcid <= 0) {
             return $this->response->setStatusCode(404)->setJSON(['message' => '找不到攤位。']);
         }
@@ -1415,6 +1434,8 @@ class C109 extends BaseController
     private function formatWorkItem(array $row): array
     {
         return [
+            'menu' => ! empty($row['menu']),
+            'menu_reference' => ! empty($row['menu_reference']),
             'name' => (string) ($row['name'] ?? ''),
             'image_url' => (string) ($row['image_url'] ?? ''),
             'introduction' => (string) ($row['introduction'] ?? ''),

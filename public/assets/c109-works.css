@@ -1,0 +1,18 @@
+.work109-open.button { margin:4px 0; white-space:normal; }
+#work109, #work109-photo { border:0; border-radius:8px; padding:0 14px 14px; width:min(720px,95vw); max-height:90dvh; overflow:auto; color:#193531; overscroll-behavior:contain; }
+#work109::backdrop, #work109-photo::backdrop { background:#071614b8; }
+.work109-top { background:white; position:sticky; top:0; display:flex; align-items:center; gap:10px; padding:10px 0; overflow-wrap:anywhere; }
+.work109-top button { margin-left:auto; min-width:42px; min-height:42px; font-size:20px; }
+.work109-card { display:flex; gap:14px; align-items:flex-start; padding:14px 0; border-top:1px solid #ccdcd8; white-space:normal; text-align:left; }
+.work109-card>div { min-width:0; flex:1; overflow-wrap:anywhere; }
+.work109-card p { margin:6px 0 0; white-space:pre-wrap; font-size:14px; line-height:1.55; }
+.work109-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:6px; }
+.work109-meta span { padding:2px 6px; border-radius:4px; background:#dcf4e8; color:#105b41; font-weight:600; font-size:13px; }
+.work109-meta .menu { background:#ffedc8; color:#744300; }
+.work109-meta strong { margin-left:auto; }
+.work109-thumb { flex:0 0 min(28%,135px); min-width:0; min-height:56px; padding:0; border:1px solid #cad8d7; background:#f3f7f5; color:#195d55; cursor:zoom-in; overflow:hidden; border-radius:4px; }
+.work109-thumb img { width:100%; display:block; height:auto; max-height:200px; object-fit:contain; }
+#work109-photo { width:fit-content; max-width:96vw; }
+#work109-photo .work109-top { left:0; }
+#work109-photo img { display:block; max-width:86vw; max-height:75dvh; margin:auto; cursor:zoom-in; }
+#work109-photo img.expanded { max-height:none; max-width:none; width:max(135vw,900px); cursor:zoom-out; }
