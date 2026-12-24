@@ -13,8 +13,7 @@ $colors = ['known'=>'#20934c','high'=>'#1461cc','must'=>'#da1826','ignore'=>'#92
 body{margin:0;background:#e6ebeb;color:#142329;font:10pt/1.25 system-ui,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 nav{position:sticky;left:0;top:0;padding:10px;text-align:center;background:#153b40;color:white;z-index:1}
 button{font:inherit;padding:8px 18px;background:white;color:#153b40;border:none;border-radius:5px;margin-left:12px;cursor:pointer}
-section{margin:12px auto;width:279mm;height:192mm;background:white;break-before:page}
-section:first-of-type{break-before:auto}
+section{margin:0 auto 12px;width:279mm;height:192mm;background:white;break-after:page}
 header{height:10mm;display:flex;align-items:center;gap:4mm;border-bottom:.4mm solid #234b50}
 strong{font-size:14pt;margin-right:auto}
 i{display:inline-block;width:3mm;height:3mm;border:1px solid;vertical-align:middle;margin-right:1mm}
@@ -28,6 +27,30 @@ form{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;justify-conte
 select{font:inherit;padding:6px;border-radius:4px}
 .details{flex:1;min-width:0}
 .note{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10pt;line-height:1.4;color:#263a40;margin-top:.6mm}
+.rank{display:block;text-align:center;font:700 9pt/1.35 system-ui,sans-serif}
+.must .rank{background:#111;color:white}
+.high .rank{box-shadow:inset 0 0 0 1px currentColor}
+#costs{margin-top:8px;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}
+#costs button{margin:0;padding:6px 10px}
+#costs button[aria-pressed=true]{background:#b9f1dc;box-shadow:inset 0 0 0 2px #38b998}
+#total{font-weight:bold;margin:0 8px}
+.sheet-choice{display:block;margin:0 auto;background:transparent;text-decoration:underline}
+.mono{color:#111}
+.mono header,.mono ul,.mono li,.mono li:before{border-color:#777}
+.mono .note{color:#222}
+.mono image{filter:grayscale(1)}
+.mono rect{fill:#000;fill-opacity:.12;stroke:#000}
+.mono .known{--tone:#ddd}
+.mono .high{--tone:#aaa}
+.mono .must{--tone:#777}
+.mono .ignore{--tone:#fafafa}
+.mono .blacklist{--tone:#333}
+.mono rect.high{fill-opacity:.33}
+.mono rect.must{fill-opacity:.53}
+.mono rect.ignore{fill-opacity:.02}
+.mono rect.blacklist{fill-opacity:.78}
+.mono i{background:var(--tone)!important}
+.mono b{border-color:var(--tone)!important}
 <?php if ($portrait): ?>
 section{width:192mm;height:279mm}
 header{height:16mm;display:grid;grid-template-columns:repeat(5,max-content) 1fr auto;gap:0 4mm}
@@ -37,7 +60,10 @@ small{grid-area:1/7}
 svg{max-height:242mm;margin:auto}
 ul{grid-template-columns:repeat(3,minmax(0,1fr))}
 <?php endif ?>
-@media print{nav{display:none}body{background:white}section{margin:0 auto}}
+@media print{
+    nav,.sheet-choice,body[data-batch=color] .mono,body[data-batch=mono] section:not(.mono){display:none}
+    body{background:white}section{margin:0 auto}
+}
 </style>
 <nav>
 <form action="/c109/export-map" method="get">
@@ -56,8 +82,9 @@ ul{grid-template-columns:repeat(3,minmax(0,1fr))}
 <button type="submit">產生輸出圖</button>
 </form>
 A4 <?= $portrait ? '直向' : '橫向' ?>　<span id="state">載入中</span>
-<button id="print" disabled onclick="window.print()">列印 / PDF</button>
+<button id="print" disabled onclick="delete document.body.dataset.batch;window.print()">全部列印 / PDF</button>
 <a href="/c109/map?<?= esc(http_build_query(compact('day','map','relation','priority'))) ?>">回地圖</a>
+<div id="costs"></div>
 </nav>
 <?php foreach ($zones as $zone => $rows):
     [$labelTitle, $x, $y, $w, $h] = $panels[$zone];
@@ -67,7 +94,7 @@ A4 <?= $portrait ? '直向' : '橫向' ?>　<span id="state">載入中</span>
 <header>
 <strong>C109　<?= $day ?>日目　<?= $labelTitle ?></strong>
 <?php foreach (['known'=>'買過／普通','high'=>'優先','must'=>'必看','ignore'=>'忽略','blacklist'=>'黑名單'] as $key=>$label): ?>
-<span><i style="background:<?= $colors[$key] ?>99"></i><?= $label ?></span>
+<span><i class="<?= $key ?>" style="background:<?= $colors[$key] ?>99"></i><?= $label ?></span>
 <?php endforeach ?>
 <span>粗框追蹤 <?= count($tracked) ?> ／ 標記 <?= count($rows) ?></span>
 <small></small>
@@ -80,13 +107,15 @@ A4 <?= $portrait ? '直向' : '橫向' ?>　<span id="state">載入中</span>
     $width = $vertical ? 36 : 16;
     $height = $vertical ? 14 : 36;
 ?>
-<rect x="<?= $row['left']-$width/2 ?>" y="<?= $row['top']-$height/2 ?>" width="<?= $width ?>" height="<?= $height ?>"
+<rect class="<?= CirclePriority::mapKey($row) ?>" x="<?= $row['left']-$width/2 ?>" y="<?= $row['top']-$height/2 ?>" width="<?= $width ?>" height="<?= $height ?>"
  fill="<?= $color ?>" fill-opacity=".49" stroke="<?= empty($row['is_tracked']) ? $color : '#101619' ?>" stroke-width="<?= empty($row['is_tracked']) ? 1 : 3.5 ?>"/>
 <?php endforeach ?>
 </svg>
 <ul>
-<?php foreach ($tracked as $row): ?>
-<li><b style="border-color:<?= $colors[CirclePriority::mapKey($row)] ?>"><?= esc(mb_convert_kana($row['block_name'],'a').sprintf('%02d',$row['space_no']).$row['space_no_sub']) ?></b>
+<?php foreach ($tracked as $row): $key = CirclePriority::mapKey($row); ?>
+<li class="<?= $key ?>"><b style="border-color:<?= $colors[$key] ?>"><?= esc(mb_convert_kana($row['block_name'],'a').sprintf('%02d',$row['space_no']).$row['space_no_sub']) ?>
+<?php if (isset(CirclePriority::OPTIONS[$key])): ?><span class="rank"><?= CirclePriority::OPTIONS[$key] ?></span><?php endif ?>
+</b>
 <div class="details"><?= esc($row['circle_name']) ?>
 <?php $note = trim((string)($row['note'] ?? '')); ?>
 <?php if ($note !== ''): ?>
@@ -99,6 +128,57 @@ A4 <?= $portrait ? '直向' : '橫向' ?>　<span id="state">載入中</span>
 <?php endforeach ?>
 <script>
 const state=document.querySelector('#state');
+function setupCosts(){
+    const sheets=[...document.querySelectorAll('section')];
+    const bar=document.querySelector('#costs');
+    const price=(color)=>15*color+2*(sheets.length-color);
+    const button=(label,click)=>{
+        const el=document.createElement('button');
+        el.textContent=label;
+        el.onclick=click;
+        bar.append(el);
+        return el;
+    };
+    const choices=sheets.map((sheet,i)=>{
+        const control=button('',()=>{
+            sheet.classList.toggle('mono');
+            update();
+        });
+        control.className='sheet-choice';
+        sheet.before(control);
+        return control;
+    });
+    const modes=[
+        ['全彩',()=>false],
+        ['地圖彩色・續表黑白',sheet=>!sheet.querySelector('svg')],
+        ['全黑白',()=>true]
+    ].map(([label,isMono])=>{
+        const flags=sheets.map(isMono);
+        const el=button(label+' $'+price(flags.filter(flag=>!flag).length),()=>{
+            sheets.forEach((sheet,i)=>sheet.classList.toggle('mono',flags[i]));
+            update();
+        });
+        return {flags,el};
+    });
+    const total=document.createElement('span');
+    total.id='total';
+    bar.append(total);
+    const batches=['color','mono'].map(type=>button(type==='color'?'只印彩色頁':'只印黑白頁',()=>{
+        document.body.dataset.batch=type;
+        window.print();
+    }));
+    window.addEventListener('afterprint',()=>delete document.body.dataset.batch);
+    function update(){
+        const flags=sheets.map(sheet=>sheet.classList.contains('mono'));
+        const mono=flags.filter(Boolean).length,color=flags.length-mono;
+        choices.forEach((el,i)=>el.textContent='第 '+(i+1)+' 頁 · '+(flags[i]?'黑白 $2，改彩色':'彩色 $15，改黑白'));
+        const selected=modes.find(mode=>mode.flags.every((v,i)=>v===flags[i]));
+        modes.forEach(mode=>mode.el.setAttribute('aria-pressed',mode===selected));
+        total.textContent='彩色 '+color+' 張 · 黑白 '+mono+' 張 · 共 NT$'+price(color);
+        batches.forEach(el=>el.hidden=!color||!mono);
+    }
+    update();
+}
 window.addEventListener('load',async()=>{
     await document.fonts.ready;
     // Measure actual wrapped Japanese names, keeping each grid row on one sheet.
@@ -128,6 +208,7 @@ window.addEventListener('load',async()=>{
     probe.src=document.querySelector('image').getAttribute('href');
     try{
         await probe.decode();
+        setupCosts();
         state.textContent=pages.length+' 頁';
         document.querySelector('#print').disabled=false;
     }catch{state.textContent='底圖載入失敗，請重新整理'}
