@@ -1,236 +1,136 @@
-<?= $this->extend('layouts/app') ?>
-
-<?= $this->section('content') ?>
 <?php
-    $days = [];
-    $mapsByDay = [];
-    foreach ($maps as $option) {
-        $optionDay = (string) $option['day'];
-        $days[$optionDay] = true;
-        $mapsByDay[$optionDay][] = [
-            'map' => (string) $option['map_filename'],
-            'label' => (string) $option['map_filename'] . ' / ' . (string) ($option['map_name'] ?? ''),
-        ];
-    }
-
-    $markerClass = static fn (array $row): string => 'c109-priority-' . \App\Libraries\CirclePriority::mapKey($row);
-    $markerRank = static fn (array $row): int => \App\Libraries\CirclePriority::mapRank($row);
-    $labelText = static function (array $row): string {
-        $parts = [];
-        if (! empty($row['note'])) {
-            $parts[] = (string) $row['note'];
-        }
-        if (! empty($row['book_name'])) {
-            $parts[] = (string) $row['book_name'];
-        }
-
-        return implode("\n", array_slice($parts, 0, 2));
-    };
-
-    $currentDay = (string) $day;
-    $currentMap = (string) $map;
-    $mapSelectData = json_encode($mapsByDay, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    $markerRows = [];
-    $printScale = 1.0;
-    $printWidth = 0;
-    $printHeight = 0;
-    if ($image !== null) {
-        $printScale = min(
-            1.0,
-            980 / max(1, (int) $image['width']),
-            680 / max(1, (int) $image['height'])
-        );
-        $printWidth = (int) round((int) $image['width'] * $printScale);
-        $printHeight = (int) round((int) $image['height'] * $printScale);
-
-        $image['position_rows'] = $positionRows ?? [];
-        $markerPositions = \App\Controllers\C109::markerPositions($rows, $image);
-        foreach ($rows as $rowIndex => $row) {
-            $position = $markerPositions[$rowIndex] ?? \App\Controllers\C109::markerPosition($row, $image);
-            $left = $position['left'];
-            $top = $position['top'];
-            $markerKey = $left . ':' . $top;
-            $markerRow = $row;
-            $markerRow['_marker_left'] = $left;
-            $markerRow['_marker_top'] = $top;
-            $markerRow['_marker_axis'] = $position['axis'] ?? 'x';
-            $markerRow['_marker_rank'] = $markerRank($row);
-
-            if (! isset($markerRows[$markerKey]) || $markerRow['_marker_rank'] > $markerRows[$markerKey]['_marker_rank']) {
-                $markerRows[$markerKey] = $markerRow;
-            }
-        }
-
-        $labelRects = [];
-        $labelWidth = 156;
-        $labelHeight = 50;
-        foreach ($markerRows as &$row) {
-            $left = (int) $row['_marker_left'];
-            $top = (int) $row['_marker_top'];
-            $candidateOffsets = [
-                [52, -42],
-                [-$labelWidth - 40, -42],
-                [52, 12],
-                [-$labelWidth - 40, 12],
-                [12, -$labelHeight - 36],
-                [12, 44],
-                [92, -82],
-                [-$labelWidth - 82, -82],
-                [92, 54],
-                [-$labelWidth - 82, 54],
-            ];
-            $placed = false;
-            foreach ($candidateOffsets as $offset) {
-                $labelX = max(8, min($left + $offset[0], (int) $image['width'] - $labelWidth - 8));
-                $labelY = max(8, min($top + $offset[1], (int) $image['height'] - $labelHeight - 8));
-                $rect = ['x' => $labelX, 'y' => $labelY, 'w' => $labelWidth, 'h' => $labelHeight];
-                $hasCollision = false;
-                foreach ($labelRects as $existingRect) {
-                    if (
-                        $rect['x'] < $existingRect['x'] + $existingRect['w'] + 8
-                        && $rect['x'] + $rect['w'] + 8 > $existingRect['x']
-                        && $rect['y'] < $existingRect['y'] + $existingRect['h'] + 8
-                        && $rect['y'] + $rect['h'] + 8 > $existingRect['y']
-                    ) {
-                        $hasCollision = true;
-                        break;
-                    }
-                }
-                if ($hasCollision) {
-                    continue;
-                }
-
-                $row['_label_x'] = $labelX;
-                $row['_label_y'] = $labelY;
-                $row['_line_x2'] = $labelX < $left ? $labelX + $labelWidth : $labelX;
-                $row['_line_y2'] = $labelY + 22;
-                $row['_label_visible'] = true;
-                $labelRects[] = $rect;
-                $placed = true;
-                break;
-            }
-
-            if (! $placed) {
-                $row['_label_visible'] = false;
-            }
-        }
-        unset($row);
-    }
+use App\Libraries\CirclePriority;
+$colors = ['known'=>'#20934c','high'=>'#1461cc','must'=>'#da1826','ignore'=>'#9299a3','blacklist'=>'#161616'];
 ?>
-<?= $this->include('c109/priority_legend') ?>
-<section class="page-head export-map-head">
-    <div>
-        <h1>C109 離線地圖輸出</h1>
-        <p>把追蹤或買過的社團標在館區地圖上，並加上社團名與備註。</p>
-    </div>
-    <div class="page-actions no-print">
-        <button class="button primary" type="button" onclick="window.print()">列印 / 另存 PDF</button>
-        <a class="button ghost" href="/c109/map?day=<?= esc($day) ?>&map=<?= esc($map) ?>&relation=<?= esc($relation) ?>">回地圖</a>
-    </div>
-</section>
-
-<form class="toolbar no-print" method="get" action="/c109/export-map">
-    <select name="day" class="js-c108-export-day" data-current-day="<?= esc($currentDay) ?>">
-        <?php foreach (array_keys($days) as $optionDay): ?>
-            <option value="<?= esc($optionDay) ?>" <?= (string) $optionDay === $currentDay ? 'selected' : '' ?>>
-                <?= esc($optionDay) ?>日目
-            </option>
-        <?php endforeach; ?>
-    </select>
-    <select name="map" class="js-c108-export-map" data-current-map="<?= esc($currentMap) ?>" data-maps="<?= esc($mapSelectData) ?>">
-        <?php foreach ($maps as $option): ?>
-            <?php if ((string) $option['day'] !== $currentDay) { continue; } ?>
-            <?php $optionMap = (string) $option['map_filename']; ?>
-            <option value="<?= esc($optionMap) ?>" <?= $optionMap === $currentMap ? 'selected' : '' ?>>
-                <?= esc($optionMap) ?> / <?= esc($option['map_name'] ?? '') ?>
-            </option>
-        <?php endforeach; ?>
-    </select>
-    <select name="relation">
-        <option value="known" <?= $relation === 'known' ? 'selected' : '' ?>>追蹤中 + 買過的社團</option>
-        <option value="tracked" <?= $relation === 'tracked' ? 'selected' : '' ?>>追蹤中</option>
-    </select>
-    <select name="priority">
-        <option value="">全部優先度</option>
-        <option value="must" <?= $priority === 'must' ? 'selected' : '' ?>>必看</option>
-        <option value="high" <?= $priority === 'high' ? 'selected' : '' ?>>優先</option>
-        <option value="normal" <?= $priority === 'normal' ? 'selected' : '' ?>>普通</option>
-        <option value="ignore" <?= $priority === 'ignore' ? 'selected' : '' ?>>忽略</option>
-        <option value="blacklist" <?= $priority === 'blacklist' ? 'selected' : '' ?>>黑名單</option>
-    </select>
-    <button class="button primary" type="submit">產生輸出圖</button>
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C109 第<?= $day ?>天 <?= $title ?>｜分區列印</title>
+<style>
+@page{size:A4 <?= $portrait ? 'portrait' : 'landscape' ?>;margin:8mm}
+*{box-sizing:border-box}
+body{margin:0;background:#e6ebeb;color:#142329;font:10pt/1.25 system-ui,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+nav{position:sticky;left:0;top:0;padding:10px;text-align:center;background:#153b40;color:white;z-index:1}
+button{font:inherit;padding:8px 18px;background:white;color:#153b40;border:none;border-radius:5px;margin-left:12px;cursor:pointer}
+section{margin:12px auto;width:279mm;height:192mm;background:white;break-before:page}
+section:first-of-type{break-before:auto}
+header{height:10mm;display:flex;align-items:center;gap:4mm;border-bottom:.4mm solid #234b50}
+strong{font-size:14pt;margin-right:auto}
+i{display:inline-block;width:3mm;height:3mm;border:1px solid;vertical-align:middle;margin-right:1mm}
+svg{display:block;width:100%;height:auto}
+ul{list-style:none;margin:0;padding:1mm 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:4mm;border-top:.4mm solid #234b50}
+li{display:flex;align-items:baseline;gap:1.5mm;min-height:8mm;padding:1mm 0;border-bottom:.2mm solid #bccccc;overflow-wrap:anywhere;font-size:10.5pt}
+li:before{content:'';border:.3mm solid #465458;width:3mm;height:3mm;flex:none}
+b{flex:none;border-left:1.2mm solid;padding-left:1mm;font:700 11pt monospace}
+nav a{color:white;margin:0 6px}
+form{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;justify-content:center}
+select{font:inherit;padding:6px;border-radius:4px}
+.details{flex:1;min-width:0}
+.note{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10pt;line-height:1.4;color:#263a40;margin-top:.6mm}
+<?php if ($portrait): ?>
+section{width:192mm;height:279mm}
+header{height:16mm;display:grid;grid-template-columns:repeat(5,max-content) 1fr auto;gap:0 4mm}
+strong{grid-column:1/6}
+header span:last-of-type{grid-area:1/6;text-align:right}
+small{grid-area:1/7}
+svg{max-height:242mm;margin:auto}
+ul{grid-template-columns:repeat(3,minmax(0,1fr))}
+<?php endif ?>
+@media print{nav{display:none}body{background:white}section{margin:0 auto}}
+</style>
+<nav>
+<form action="/c109/export-map" method="get">
+<?php foreach ([
+    'day' => ['日期', $day, [1=>'1日目',2=>'2日目',3=>'3日目']],
+    'map' => ['館別', $map, $mapNames],
+    'relation' => ['關係', $relation, ['known'=>'追蹤中 + 買過的社團','tracked'=>'追蹤中']],
+    'priority' => ['優先度', $priority, [''=>'全部優先度'] + CirclePriority::OPTIONS],
+] as $name => [$caption, $current, $options]): ?>
+<select name="<?= $name ?>" aria-label="<?= $caption ?>">
+<?php foreach ($options as $value => $label): ?>
+<option value="<?= esc((string)$value) ?>" <?= (string)$value === $current ? 'selected' : '' ?>><?= esc($label) ?></option>
+<?php endforeach ?>
+</select>
+<?php endforeach ?>
+<button type="submit">產生輸出圖</button>
 </form>
-
-<?php if ($image === null): ?>
-    <div class="notice error">找不到地圖底圖。請先在 Circle.ms 頁面匯出 common images。</div>
-<?php else: ?>
-    <section class="export-map-sheet">
-        <div class="export-map-title">
-            <strong><?= esc($day) ?>日目 / <?= esc($map) ?></strong>
-            <span><?= number_format(count($markerRows)) ?> 個標記</span>
-        </div>
-        <div class="export-map-print-fit" style="--print-scale: <?= esc(number_format($printScale, 6, '.', '')) ?>; --print-width: <?= $printWidth ?>px; --print-height: <?= $printHeight ?>px;">
-            <div class="export-map-stage" style="width: <?= (int) $image['width'] ?>px; height: <?= (int) $image['height'] ?>px;">
-                <img class="export-map-image" src="<?= esc($image['url']) ?>" alt="">
-                <svg class="export-map-lines" viewBox="0 0 <?= (int) $image['width'] ?> <?= (int) $image['height'] ?>" aria-hidden="true">
-                    <?php foreach ($markerRows as $row): ?>
-                        <?php if (empty($row['_label_visible'])) { continue; } ?>
-                        <line
-                            class="<?= esc($markerClass($row)) ?>"
-                            x1="<?= (int) $row['_marker_left'] ?>"
-                            y1="<?= (int) $row['_marker_top'] ?>"
-                            x2="<?= (int) $row['_line_x2'] ?>"
-                            y2="<?= (int) $row['_line_y2'] ?>"
-                        />
-                    <?php endforeach; ?>
-                </svg>
-                <?php foreach ($markerRows as $row): ?>
-                    <div
-                        class="c108-map-marker export-map-marker c108-map-marker-axis-<?= esc($row['_marker_axis'] ?? 'x') ?> <?= esc($markerClass($row)) ?>"
-                        style="left: <?= (int) $row['_marker_left'] ?>px; top: <?= (int) $row['_marker_top'] ?>px;"
-                        title="<?= esc(trim((string) ($row['position_label'] ?? '') . ' ' . (string) ($row['circle_name'] ?? ''))) ?>"
-                    ></div>
-                    <?php if (empty($row['_label_visible'])) { continue; } ?>
-                    <article
-                        class="export-map-label <?= esc($markerClass($row)) ?>"
-                        style="left: <?= (int) $row['_label_x'] ?>px; top: <?= (int) $row['_label_y'] ?>px;"
-                    >
-                        <h2><?= esc($row['circle_name'] ?? '') ?></h2>
-                        <div class="meta"><?= esc($row['position_label'] ?? '') ?></div>
-                        <?php if ($labelText($row) !== ''): ?>
-                            <p><?= nl2br(esc($labelText($row))) ?></p>
-                        <?php endif; ?>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-        </div>
-    </section>
-<?php endif; ?>
-
+A4 <?= $portrait ? '直向' : '橫向' ?>　<span id="state">載入中</span>
+<button id="print" disabled onclick="window.print()">列印 / PDF</button>
+<a href="/c109/map?<?= esc(http_build_query(compact('day','map','relation','priority'))) ?>">回地圖</a>
+</nav>
+<?php foreach ($zones as $zone => $rows):
+    [$labelTitle, $x, $y, $w, $h] = $panels[$zone];
+    $tracked = array_filter($rows, static fn($r) => !empty($r['is_tracked']));
+?>
+<section>
+<header>
+<strong>C109　<?= $day ?>日目　<?= $labelTitle ?></strong>
+<?php foreach (['known'=>'買過／普通','high'=>'優先','must'=>'必看','ignore'=>'忽略','blacklist'=>'黑名單'] as $key=>$label): ?>
+<span><i style="background:<?= $colors[$key] ?>99"></i><?= $label ?></span>
+<?php endforeach ?>
+<span>粗框追蹤 <?= count($tracked) ?> ／ 標記 <?= count($rows) ?></span>
+<small></small>
+</header>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="<?= "$x $y $w $h" ?>" style="max-width:<?= 242*$w/$h ?>mm" overflow="hidden">
+<image href="<?= esc($image['url']) ?>" width="<?= $image['width'] ?>" height="<?= $image['height'] ?>"/>
+<?php foreach ($rows as $row):
+    $color = $colors[CirclePriority::mapKey($row)];
+    $vertical = $row['axis'] === 'y';
+    $width = $vertical ? 36 : 16;
+    $height = $vertical ? 14 : 36;
+?>
+<rect x="<?= $row['left']-$width/2 ?>" y="<?= $row['top']-$height/2 ?>" width="<?= $width ?>" height="<?= $height ?>"
+ fill="<?= $color ?>" fill-opacity=".49" stroke="<?= empty($row['is_tracked']) ? $color : '#101619' ?>" stroke-width="<?= empty($row['is_tracked']) ? 1 : 3.5 ?>"/>
+<?php endforeach ?>
+</svg>
+<ul>
+<?php foreach ($tracked as $row): ?>
+<li><b style="border-color:<?= $colors[CirclePriority::mapKey($row)] ?>"><?= esc(mb_convert_kana($row['block_name'],'a').sprintf('%02d',$row['space_no']).$row['space_no_sub']) ?></b>
+<div class="details"><?= esc($row['circle_name']) ?>
+<?php $note = trim((string)($row['note'] ?? '')); ?>
+<?php if ($note !== ''): ?>
+<span class="note" title="<?= esc($note) ?>"><?= esc($note) ?></span>
+<?php endif ?>
+</div></li>
+<?php endforeach ?>
+</ul>
+</section>
+<?php endforeach ?>
 <script>
-$(function () {
-    var $day = $('.js-c108-export-day');
-    var $map = $('.js-c108-export-map');
-    var mapsByDay = $map.data('maps') || {};
-
-    function rebuildMapOptions(selectedDay, selectedMap) {
-        var options = mapsByDay[String(selectedDay)] || [];
-        $map.empty();
-        options.forEach(function (item) {
-            $('<option></option>')
-                .val(item.map)
-                .text(item.label)
-                .prop('selected', String(item.map) === String(selectedMap))
-                .appendTo($map);
-        });
-        if (!$map.val() && options.length) {
-            $map.val(options[0].map);
+const state=document.querySelector('#state');
+window.addEventListener('load',async()=>{
+    await document.fonts.ready;
+    // Measure actual wrapped Japanese names, keeping each grid row on one sheet.
+    for(const sheet of document.querySelectorAll('section')){
+        let page=sheet,list=page.querySelector('ul');
+        const entries=[...list.children];
+        list.replaceChildren();
+        const columns=getComputedStyle(list).gridTemplateColumns.split(' ').length;
+        for(let i=0;i<entries.length;i+=columns){
+            const row=entries.slice(i,i+columns);
+            list.append(...row);
+            if(list.getBoundingClientRect().bottom>page.getBoundingClientRect().bottom-1){
+                const next=document.createElement('section');
+                next.append(sheet.querySelector('header').cloneNode(true));
+                next.querySelector('strong').append('　追蹤續表');
+                list=document.createElement('ul');
+                next.append(list);
+                page.after(next);
+                page=next;
+                list.append(...row);
+            }
         }
     }
-
-    $day.on('change', function () {
-        rebuildMapOptions($day.val(), '');
-    });
+    const pages=document.querySelectorAll('small');
+    pages.forEach((el,i)=>el.textContent=(i+1)+' / '+pages.length);
+    const probe=new Image();
+    probe.src=document.querySelector('image').getAttribute('href');
+    try{
+        await probe.decode();
+        state.textContent=pages.length+' 頁';
+        document.querySelector('#print').disabled=false;
+    }catch{state.textContent='底圖載入失敗，請重新整理'}
 });
 </script>
-<?= $this->endSection() ?>
+</html>

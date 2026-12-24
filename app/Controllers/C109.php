@@ -505,10 +505,25 @@ class C109 extends BaseController
         ]);
     }
 
-    public function printDayThree(string $key): string
+    public function exportMap(?string $key = null): string
     {
-        // Day 3 aisle boundaries in native PNG pixels. East 1 is on the right.
-        $map = strtoupper($key);
+        // Keep the original day-three preview links working.
+        $day = $key ? '3' : (string) $this->request->getGet('day');
+        if (!in_array($day, ['1', '2', '3'], true)) {
+            $day = '1';
+        }
+        $map = strtoupper($key ?? (string) $this->request->getGet('map'));
+        $mapNames = ['E123'=>'東123', 'E7'=>'東7', 'W12'=>'西12', 'S12'=>'南12'];
+        if (!isset($mapNames[$map])) {
+            $map = 'E123';
+        }
+        $relation = $this->request->getGet('relation') === 'tracked' ? 'tracked' : 'known';
+        $priority = (string) $this->request->getGet('priority');
+        if (!isset(\App\Libraries\CirclePriority::OPTIONS[$priority])) {
+            $priority = '';
+        }
+
+        // Aisle boundaries in native PNG pixels. East 1 is on the right.
         [$title, $width, $height, $portrait, $panels] = match ($map) {
             'E123' => ['東123', 4680, 1760, true, [
                 ['東1', 3200, 0, 1480, 1760],
@@ -522,21 +537,21 @@ class C109 extends BaseController
             'S12' => ['南12', 2480, 1360, false, [['南1・2', 0, 0, 2480, 1360]]],
             'E7' => ['東7', 2440, 2640, false, [
                 ['東7 ／ 上區 B–M・A19–34', 0, 0, 2440, 1340],
-                ['東7 ／ 下區 P–W・A01–18、35–48', 0, 1320, 2440, 1340],
+                ['東7 ／ 下區 ' . ($day === '3' ? 'P' : 'N') . '–W・A01–18、35–48', 0, 1320, 2440, 1340],
             ]],
         };
-        $image = $this->mapImage('3', $map);
+        $image = $this->mapImage($day, $map);
         if (!$image || $image['width'] !== $width || $image['height'] !== $height) {
-            throw new \RuntimeException('Missing or incompatible day 3 layout: ' . $map);
+            throw new \RuntimeException('Missing or incompatible layout: ' . $map);
         }
         $db = db_connect();
-        $image['position_rows'] = $this->mapPositionRows($db, '3', $map);
-        $rows = $this->baseBuilder($db)
-            ->where('c108.day', 3)->where('c108.map_filename', $map)
-            ->where('c.id IS NOT NULL', null, false)
+        $image['position_rows'] = $this->mapPositionRows($db, $day, $map);
+        $builder = $this->baseBuilder($db)
+            ->where('c108.day', (int) $day)->where('c108.map_filename', $map)
             ->where('c108.xpos2 IS NOT NULL', null, false)
-            ->where('c108.ypos2 IS NOT NULL', null, false)
-            ->orderBy('c108.block_name')->orderBy('c108.space_no')->orderBy('c108.space_no_sub')
+            ->where('c108.ypos2 IS NOT NULL', null, false);
+        $this->applyFilters($builder, '', '', $relation, $priority);
+        $rows = $builder->orderBy('c108.block_name')->orderBy('c108.space_no')->orderBy('c108.space_no_sub')
             ->get()->getResultArray();
         $positions = self::markerPositions($rows, $image);
         $zones = array_fill(0, count($panels), []);
@@ -550,69 +565,9 @@ class C109 extends BaseController
                 }
             }
         }
-        return view('c109/print_day_three', compact('image', 'zones', 'panels', 'title', 'portrait'));
+        return view('c109/export_map', compact('day', 'map', 'mapNames', 'relation', 'priority', 'image', 'zones', 'panels', 'title', 'portrait'));
     }
 
-    public function exportMap(): string
-    {
-        $db = db_connect();
-        $day = trim((string) $this->request->getGet('day'));
-        $map = trim((string) $this->request->getGet('map'));
-        $relation = trim((string) $this->request->getGet('relation'));
-        $priority = trim((string) $this->request->getGet('priority'));
-
-        if ($day === '') {
-            $day = '1';
-        }
-        if ($relation === '') {
-            $relation = 'known';
-        }
-        if ($relation === 'all') {
-            $relation = 'known';
-        }
-
-        $maps = $this->mapOptions($db);
-        if ($maps !== []) {
-            $selected = $this->selectedMap($maps, $day, $map);
-            $day = (string) $selected['day'];
-            $map = (string) $selected['map_filename'];
-        }
-
-        $rows = [];
-        $image = null;
-        $positionRows = [];
-        if ($day !== '' && $map !== '') {
-            $builder = $this->baseBuilder($db)
-                ->where('c108.day', (int) $day)
-                ->where('c108.map_filename', $map)
-                ->where('c108.xpos2 IS NOT NULL', null, false)
-                ->where('c108.ypos2 IS NOT NULL', null, false);
-            $this->applyFilters($builder, '', '', $relation, $priority);
-
-            $rows = $builder
-                ->orderBy('c.is_tracked', 'DESC')
-                ->orderBy("FIELD(c.priority, 'must', 'high', 'normal', 'ignore', 'blacklist')", '', false)
-                ->orderBy('c108.block_id', 'ASC')
-                ->orderBy('c108.space_no', 'ASC')
-                ->orderBy('c108.space_no_sub', 'ASC')
-                ->get()
-                ->getResultArray();
-
-            $image = $this->mapImage($day, $map);
-            $positionRows = $this->mapPositionRows($db, $day, $map);
-        }
-
-        return view('c109/export_map', [
-            'rows' => $rows,
-            'positionRows' => $positionRows,
-            'maps' => $maps,
-            'image' => $image,
-            'day' => $day,
-            'map' => $map,
-            'relation' => $relation,
-            'priority' => $priority,
-        ]);
-    }
 
     public function workImage(int $wcid, string $workId): ResponseInterface
     {
