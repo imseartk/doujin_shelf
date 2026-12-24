@@ -505,6 +505,30 @@ class C109 extends BaseController
         ]);
     }
 
+    public function printEastSeven(): string
+    {
+        $image = $this->mapImage('3', 'E7');
+        if (!$image || $image['width'] !== 2440 || $image['height'] !== 2640) {
+            throw new \RuntimeException('Missing or incompatible day 3 E7 layout');
+        }
+        $db = db_connect();
+        $image['position_rows'] = $this->mapPositionRows($db, '3', 'E7');
+        $rows = $this->baseBuilder($db)
+            ->where('c108.day', 3)->where('c108.map_filename', 'E7')
+            ->where('c.id IS NOT NULL', null, false)
+            ->where('c108.xpos2 IS NOT NULL', null, false)
+            ->where('c108.ypos2 IS NOT NULL', null, false)
+            ->orderBy('c108.block_name')->orderBy('c108.space_no')->orderBy('c108.space_no_sub')
+            ->get()->getResultArray();
+        $positions = self::markerPositions($rows, $image);
+        $zones = [[], []];
+        foreach ($rows as $i => $row) {
+            $point = $positions[$i];
+            $zones[$point['top'] < 1340 ? 0 : 1][] = $row + $point;
+        }
+        return view('c109/print_e7', compact('image', 'zones'));
+    }
+
     public function exportMap(): string
     {
         $db = db_connect();
