@@ -42,13 +42,16 @@ select{font:inherit;padding:6px;border-radius:4px}
 .mono rect{fill:#000;fill-opacity:.12;stroke:#000}
 .mono .known{--tone:#ddd}
 .mono .high{--tone:#aaa}
-.mono .must{--tone:#777}
+.mono .must{--tone:#000}
 .mono .ignore{--tone:#fafafa}
-.mono .blacklist{--tone:#333}
+.mono .blacklist{--tone:#888}
 .mono rect.high{fill-opacity:.33}
-.mono rect.must{fill-opacity:.53}
+/* Invert only the marked half, including the printed number underneath. */
+.mono rect.must{fill:white;fill-opacity:1;stroke:none;mix-blend-mode:difference}
+rect.ignore,rect.blacklist{stroke-dasharray:6 4}
+i.ignore,i.blacklist{border:1.5px dashed #222}
 .mono rect.ignore{fill-opacity:.02}
-.mono rect.blacklist{fill-opacity:.78}
+.mono rect.blacklist{fill-opacity:.48}
 .mono i{background:var(--tone)!important}
 .mono b{border-color:var(--tone)!important}
 <?php if ($portrait): ?>
@@ -102,13 +105,15 @@ A4 <?= $portrait ? '直向' : '橫向' ?>　<span id="state">載入中</span>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="<?= "$x $y $w $h" ?>" style="max-width:<?= 242*$w/$h ?>mm" overflow="hidden">
 <image href="<?= esc($image['url']) ?>" width="<?= $image['width'] ?>" height="<?= $image['height'] ?>"/>
 <?php foreach ($rows as $row):
-    $color = $colors[CirclePriority::mapKey($row)];
+    $key = CirclePriority::mapKey($row);
+    $color = $colors[$key];
+    $stroke = !empty($row['is_tracked']) ? 3.5 : (in_array($key, ['ignore','blacklist'], true) ? 2 : 1);
     $vertical = $row['axis'] === 'y';
     $width = $vertical ? 36 : 16;
     $height = $vertical ? 14 : 36;
 ?>
-<rect class="<?= CirclePriority::mapKey($row) ?>" x="<?= $row['left']-$width/2 ?>" y="<?= $row['top']-$height/2 ?>" width="<?= $width ?>" height="<?= $height ?>"
- fill="<?= $color ?>" fill-opacity=".49" stroke="<?= empty($row['is_tracked']) ? $color : '#101619' ?>" stroke-width="<?= empty($row['is_tracked']) ? 1 : 3.5 ?>"/>
+<rect class="<?= $key ?>" x="<?= $row['left']-$width/2 ?>" y="<?= $row['top']-$height/2 ?>" width="<?= $width ?>" height="<?= $height ?>"
+ fill="<?= $color ?>" fill-opacity=".49" stroke="<?= empty($row['is_tracked']) ? $color : '#101619' ?>" stroke-width="<?= $stroke ?>"/>
 <?php endforeach ?>
 </svg>
 <ul>
