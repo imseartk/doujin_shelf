@@ -26,6 +26,10 @@ aside{position:absolute;right:8px;bottom:8px;display:grid;gap:4px}
 #fix:not(:empty){background:#fffffff2;padding:6px;border-radius:5px}
 #locate{font-size:14px;padding:0 10px}
 #center:disabled{display:none}
+#resetFix{position:absolute;bottom:8px;right:8px;font-size:14px}
+#resetFix[hidden]{display:none}
+#venue{user-select:none;-webkit-touch-callout:none}
+@media(orientation:landscape){#resetFix{left:8px;right:auto}}
 footer a{display:inline;border:0;min-height:0;color:inherit}
 @media(orientation:portrait){aside{left:8px;right:auto}}
 @media(orientation:landscape) and (max-height:550px){header{gap:2px;padding:4px}select{padding:0}}
@@ -56,6 +60,7 @@ footer{padding:3px 6px}
 <canvas id="venue" aria-label="C109 西南東館與連絡通道"></canvas>
 <div id="streetState"></div>
 <div id="fix"></div>
+<button id="resetFix" hidden>清除校正</button>
 <output role="status"></output>
 <aside>
 <button id="center" title="回到我的位置" aria-label="回到我的位置" disabled><svg width="24" height="24" viewBox="0 0 24 24" stroke="#0757ba" fill="none" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="#0757ba"/><path d="M12 0v4m0 8v0m0 8v4M0 12h4m16 0h4"/></svg></button>

@@ -14,11 +14,19 @@
         return [478+dx*Math.cos(north)-dy*Math.sin(north),557+dx*Math.sin(north)+dy*Math.cos(north)];
     }
     const station=project(35.63449,139.79156);
+    // Approximate interior spans from Big Sight's Facility_all_df plan.
+    // Anchor to GSI roof centres; register the floor, not the PNG margins.
+    function hall(key,title,cx,cy,widthM,heightM,r,[left,top,right,bottom]=[0,0,1,1]){
+        const width=widthM/meters/(right-left), height=heightM/meters/(bottom-top);
+        const dx=(1-left-right)*width/2,dy=(1-top-bottom)*height/2;
+        return [key,title,cx+dx*Math.cos(r)-dy*Math.sin(r),
+            cy+dx*Math.sin(r)+dy*Math.cos(r),width,height,r];
+    }
     const halls = [
-        ['W12','西 1・2',898,337,193,144,-rad],
-        ['S12','南 1・2',954,130,160,88,-quarter-rad],
-        ['E123','東 1・2・3',522,417,278,97,-rad],
-        ['E7','東 7',255,547,139,195,Math.PI-rad]
+        hall('W12','西 1・2',907,339,180,135,-rad),
+        hall('S12','南 1・2',954,130,144,72,-quarter-rad),
+        hall('E123','東 1・2・3',522,417,270,90,-rad),
+        hall('E7','東 7',244,569,120,120,Math.PI-rad,[15/490,6/510,467/490,502/510])
     ];
     let w,h,x,y,z,angle,fit,focus=0,frame,images=[];
     const points = new Map();
@@ -132,8 +140,8 @@
             ctx.strokeStyle=color; ctx.lineWidth=width;
             ctx.stroke(new Path2D(path));
         }
-        const route='M898 365 V411 L827 481 H786 L717 550 L649 486 L345 491 H312';
-        const corridors='M954 207 V268 M845 361 H952 M429 462 V490 M522 461 V488 M615 460 V487 '+route;
+        const route='M907 365 V410 L827 481 H786 L717 550 L649 486 L345 491 H290 V510';
+        const corridors='M954 204 V272 M845 361 H952 M429 464 V490 M522 463 V488 M615 462 V487 '+route;
         line(corridors,'#c2d4d2',18);
         line(corridors,'#fff',15);
         halls.forEach(([, ,cx,cy,a,b,r],i)=>{
@@ -145,7 +153,7 @@
             ctx.strokeRect(-a/2,-b/2,a,b);
             ctx.restore();
         });
-        line(route+' M429 490 V469 M522 488 V468 M615 487 V467','#df671f',Math.max(2,4/z));
+        line(route+' M429 490 V465 M522 488 V463 M615 487 V462','#df671f',Math.max(2,4/z));
         for(const [a,b,r] of [[865,444,2.36],[752,515,2.36],[681,516,3.9],[560,487,Math.PI],[387,491,Math.PI]]) {
             ctx.save();ctx.translate(a,b);ctx.rotate(r);
             line('M-5 -5 L0 0 L-5 5','#ac4208',2.5);ctx.restore();
@@ -178,8 +186,23 @@
     }
     const locate=document.querySelector('#locate'),center=document.querySelector('#center'),info=document.querySelector('#fix');
     let active=false,watch,timer,fix,bearing,seen=0,epoch=0,follow=false,notice='',tilted=false;
+    const reset=document.querySelector('#resetFix');
+    let offset=null,hold;
+    function cancelHold(){
+        clearTimeout(hold);
+        hold=null;
+    }
+    function position(){
+        return offset?[fix.xy[0]+offset.dx,fix.xy[1]+offset.dy]:fix.xy;
+    }
+    function clearOffset(){
+        offset=null;
+        if(follow)recenter();
+        report();
+    }
+    reset.onclick=clearOffset;
     function marker(){
-        const [a,b]=fix.xy;
+        const [a,b]=position();
         ctx.save();
         ctx.translate(x+z*(a*Math.cos(angle)-b*Math.sin(angle)),y+z*(a*Math.sin(angle)+b*Math.cos(angle)));
         function disk(size,fill,stroke,width){
@@ -197,7 +220,7 @@
     }
     function recenter(){
         if(!fix)return;
-        const [a,b]=fix.xy;
+        const [a,b]=position();
         x=w/2-z*(a*Math.cos(angle)-b*Math.sin(angle));
         y=h/2-z*(a*Math.sin(angle)+b*Math.cos(angle));
         select(-1);redraw();
@@ -214,13 +237,14 @@
         if(Date.now()-seen>3500){bearing=null;tilted=false}
         if(fix && Date.now()-fix.time>30000){fix=null;notice='定位過期，等待新訊號'}
         center.disabled=!fix;
+        reset.hidden=!offset;
         const dir=bearing==null?(tilted?'請平放手機':'無絕對方位'):'磁向 '+Math.round(bearing)%360+'°';
         info.textContent=active?[(fix?'精度 ±'+Math.ceil(fix.accuracy)+' m':''),
-            notice,dir].filter(Boolean).join(' · '):'';
+            notice,dir,offset?'已校正 '+offset.distance+' m':''].filter(Boolean).join(' · '):'';
         redraw();
     }
     function stop(){
-        active=false;epoch++;clearInterval(timer);
+        active=false;epoch++;clearInterval(timer);cancelHold();offset=null;
         if(watch!=null)navigator.geolocation.clearWatch(watch);
         watch=null;fix=bearing=null;seen=0;follow=false;
         window.removeEventListener('deviceorientationabsolute',orientation);
@@ -241,7 +265,7 @@
             const {latitude,longitude,accuracy}=coords;
             const [a,b]=project(latitude,longitude);
             if(!Number.isFinite(a+b+accuracy)||Math.hypot(a-592,b-347)*meters>2200){
-                fix=null;notice='會場範圍外';report();return;
+                fix=null;offset=null;notice='會場範圍外';report();return;
             }
             fix={xy:[a,b],accuracy,time:timestamp};
             notice=accuracy>25?'定位較粗略':'';
@@ -267,21 +291,42 @@
         const [[a,b],[c,d]=[a,b]]=[...points.values()];
         return [(a+c)/2,(b+d)/2,Math.hypot(c-a,d-b),Math.atan2(d-b,c-a)];
     }
+    canvas.oncontextmenu=e=>e.preventDefault();
     canvas.onpointerdown=e=>{
+        cancelHold();
         if(points.size>=2)return;
         canvas.setPointerCapture(e.pointerId);
         points.set(e.pointerId,[e.offsetX,e.offsetY]);
+        if(!fix||points.size!==1||e.button!==0)return;
+        // Invert the camera once at touch-down, before another GPS fix can pan it.
+        const u=(e.offsetX-x)/z,v=(e.offsetY-y)/z;
+        const a=u*Math.cos(angle)+v*Math.sin(angle),b=v*Math.cos(angle)-u*Math.sin(angle);
+        hold=setTimeout(()=>{
+            hold=null;
+            if(!fix||Date.now()-fix.time>30000||!points.has(e.pointerId))return;
+            points.clear();
+            const dx=a-fix.xy[0],dy=b-fix.xy[1],distance=Math.round(Math.hypot(dx,dy)*meters);
+            if(distance>100)return window.alert('距離原始定位超過 100 公尺，請確認位置或等待定位更新。');
+            if(!window.confirm('將目前位置校正到長按處？與 GPS 相差 '+distance+' 公尺，停止定位即清除。'))return;
+            offset={dx,dy,distance};
+            follow=false;report();
+        },650);
     };
     canvas.onpointermove=e=>{
         if(!points.has(e.pointerId))return;
         const [a,b,l,t]=gesture();
+        if(hold&&Math.hypot(e.offsetX-a,e.offsetY-b)<6)return;
+        cancelHold();
         points.set(e.pointerId,[e.offsetX,e.offsetY]);
         const [u,v,m,s]=gesture();
         move(a,b,u,v,l?m/l:1,s-t);
     };
-    canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>points.delete(e.pointerId);
+    canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
+        if(points.delete(e.pointerId))cancelHold();
+    };
     canvas.onwheel=e=>{
         e.preventDefault();
+        cancelHold();
         move(e.offsetX,e.offsetY,e.offsetX,e.offsetY,Math.exp(-e.deltaY*.002),0);
     };
     for(const [id,f,r] of [['plus',1.6,0],['minus',1/1.6,0],['rotate',1,quarter]]) {
