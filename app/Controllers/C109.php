@@ -505,28 +505,52 @@ class C109 extends BaseController
         ]);
     }
 
-    public function printEastSeven(): string
+    public function printDayThree(string $key): string
     {
-        $image = $this->mapImage('3', 'E7');
-        if (!$image || $image['width'] !== 2440 || $image['height'] !== 2640) {
-            throw new \RuntimeException('Missing or incompatible day 3 E7 layout');
+        // Day 3 aisle boundaries in native PNG pixels. East 1 is on the right.
+        $map = strtoupper($key);
+        [$title, $width, $height, $portrait, $panels] = match ($map) {
+            'E123' => ['東123', 4680, 1760, true, [
+                ['東1', 3200, 0, 1480, 1760],
+                ['東2', 1480, 0, 1720, 1760],
+                ['東3', 0, 0, 1480, 1760],
+            ]],
+            'W12' => ['西12', 3600, 2680, true, [
+                ['西1', 0, 0, 1800, 2680],
+                ['西2', 1800, 0, 1800, 2680],
+            ]],
+            'S12' => ['南12', 2480, 1360, false, [['南1・2', 0, 0, 2480, 1360]]],
+            'E7' => ['東7', 2440, 2640, false, [
+                ['東7 ／ 上區 B–M・A19–34', 0, 0, 2440, 1340],
+                ['東7 ／ 下區 P–W・A01–18、35–48', 0, 1320, 2440, 1340],
+            ]],
+        };
+        $image = $this->mapImage('3', $map);
+        if (!$image || $image['width'] !== $width || $image['height'] !== $height) {
+            throw new \RuntimeException('Missing or incompatible day 3 layout: ' . $map);
         }
         $db = db_connect();
-        $image['position_rows'] = $this->mapPositionRows($db, '3', 'E7');
+        $image['position_rows'] = $this->mapPositionRows($db, '3', $map);
         $rows = $this->baseBuilder($db)
-            ->where('c108.day', 3)->where('c108.map_filename', 'E7')
+            ->where('c108.day', 3)->where('c108.map_filename', $map)
             ->where('c.id IS NOT NULL', null, false)
             ->where('c108.xpos2 IS NOT NULL', null, false)
             ->where('c108.ypos2 IS NOT NULL', null, false)
             ->orderBy('c108.block_name')->orderBy('c108.space_no')->orderBy('c108.space_no_sub')
             ->get()->getResultArray();
         $positions = self::markerPositions($rows, $image);
-        $zones = [[], []];
+        $zones = array_fill(0, count($panels), []);
         foreach ($rows as $i => $row) {
             $point = $positions[$i];
-            $zones[$point['top'] < 1340 ? 0 : 1][] = $row + $point;
+            foreach ($panels as $index => [, $x, $y, $w, $h]) {
+                if ($point['left'] >= $x && $point['left'] < $x + $w
+                    && $point['top'] >= $y && $point['top'] < $y + $h) {
+                    $zones[$index][] = $row + $point;
+                    break;
+                }
+            }
         }
-        return view('c109/print_e7', compact('image', 'zones'));
+        return view('c109/print_day_three', compact('image', 'zones', 'panels', 'title', 'portrait'));
     }
 
     public function exportMap(): string

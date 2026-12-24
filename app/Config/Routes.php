@@ -68,7 +68,7 @@ $routes->get('c109/sensors', 'Venue109::sensors', ['filter' => 'adminauth']);
 $routes->get('c109/venue', 'Venue109::index', ['filter' => 'adminauth']);
 $routes->get('c109/map', 'C109::map');
 $routes->get('c109/export-map', 'C109::exportMap');
-$routes->get('c109/print-e7', 'C109::printEastSeven', ['filter' => 'adminauth']);
+$routes->get('c109/print-(e7|e123|w12|s12)', 'C109::printDayThree/$1', ['filter' => 'adminauth']);
 $routes->get('c109/circle/(:num)', 'C109::circle/$1');
 $routes->get('c109/works/(:num)', 'C109::works/$1', ['filter' => 'adminauth']);
 $routes->get('c109/work-image/(:num)/([a-fA-F0-9-]{36})', 'C109::workImage/$1/$2', ['filter' => 'adminauth']);
