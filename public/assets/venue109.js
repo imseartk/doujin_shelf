@@ -182,7 +182,8 @@
         label(522,552,'東館通道',false);
         label(922,465,'西中庭 上2F',false);
         if(z>=fit*2.5) [615,522,429].forEach((a,i)=>label(a,488,'東 '+(i+1)));
-        if(active && fix) marker();
+        tour?.draw(ctx,{x,y,z,angle,bearing});
+        if(active && fix && !tour?.manual) marker();
     }
     const locate=document.querySelector('#locate'),center=document.querySelector('#center'),info=document.querySelector('#fix');
     let active=false,watch,timer,fix,bearing,seen=0,epoch=0,follow=false,notice='',tilted=false;
@@ -226,11 +227,15 @@
         select(-1);redraw();
     }
     center.onclick=()=>{follow=true;z=Math.max(z,2);recenter()};
+    const compass=document.querySelector('#compass');
+    let compassOnly=false,compassTimer;
     function orientation(e){
-        if(!active||!e.absolute||![e.alpha,e.beta,e.gamma].every(Number.isFinite))return;
+        if(!(active||compassOnly)||!e.absolute||![e.alpha,e.beta,e.gamma].every(Number.isFinite))return;
+        const firstReading=!seen||Date.now()-seen>3500;
         seen=Date.now();
         tilted=Math.abs(e.beta)>35||Math.abs(e.gamma)>35;
         bearing=tilted?null:(720-e.alpha-(screen.orientation?.angle||0))%360;
+        if(firstReading)report();
         redraw();
     }
     function report(){
@@ -239,11 +244,15 @@
         center.disabled=!fix;
         reset.hidden=!offset;
         const dir=bearing==null?(tilted?'請平放手機':'無絕對方位'):'磁向 '+Math.round(bearing)%360+'°';
-        info.textContent=active?[(fix?'精度 ±'+Math.ceil(fix.accuracy)+' m':''),
-            notice,dir,offset?'已校正 '+offset.distance+' m':''].filter(Boolean).join(' · '):'';
+        const manual=tour?.manual;
+        info.textContent=active?[(fix&&!manual?'精度 ±'+Math.ceil(fix.accuracy)+' m':''),
+            manual?'':notice,dir,!manual&&offset?'已校正 '+offset.distance+' m':''].filter(Boolean).join(' · '):compassOnly?dir:'';
+        compass?.setAttribute('aria-pressed',active||compassOnly);
+        if(compass)compass.disabled=active;
         redraw();
     }
     function stop(){
+        compassOnly=false;clearInterval(compassTimer);
         active=false;epoch++;clearInterval(timer);cancelHold();offset=null;
         if(watch!=null)navigator.geolocation.clearWatch(watch);
         watch=null;fix=bearing=null;seen=0;follow=false;
@@ -251,8 +260,16 @@
         window.removeEventListener('deviceorientation',orientation);
         locate.textContent='定位';locate.setAttribute('aria-pressed','false');report();
     }
+    if(compass)compass.onclick=()=>{
+        if(compassOnly){stop();return}
+        compassOnly=true;
+        window.addEventListener('deviceorientationabsolute',orientation);
+        window.addEventListener('deviceorientation',orientation);
+        compassTimer=setInterval(report,1000);report();
+    };
     locate.onclick=()=>{
         if(active)return stop();
+        if(compassOnly)stop();
         if(!navigator.geolocation){info.textContent='此瀏覽器不支援定位';return}
         const current=++epoch;
         active=true;follow=true;notice='定位中';
@@ -297,7 +314,7 @@
         if(points.size>=2)return;
         canvas.setPointerCapture(e.pointerId);
         points.set(e.pointerId,[e.offsetX,e.offsetY]);
-        if(!fix||points.size!==1||e.button!==0)return;
+        if(!fix||tour?.manual||points.size!==1||e.button!==0)return;
         // Invert the camera once at touch-down, before another GPS fix can pan it.
         const u=(e.offsetX-x)/z,v=(e.offsetY-y)/z;
         const a=u*Math.cos(angle)+v*Math.sin(angle),b=v*Math.cos(angle)-u*Math.sin(angle);
@@ -334,7 +351,35 @@
     }
     buttons.forEach((b,i)=>b.onclick=()=>{follow=false;go(i)});
     area.onclick=()=>{follow=false;go(-2)};
-    day.onchange=load;
+    const tour=window.createTour109?.({
+        halls,day,meters,north,redraw,
+        gps:()=>active&&fix?position():null,
+        pause:()=>{follow=false},
+        focusAt(a,b,scale){
+            follow=false;select(-1);z=scale;
+            x=w/2-z*(a*Math.cos(angle)-b*Math.sin(angle));
+            y=h/2-z*(a*Math.sin(angle)+b*Math.cos(angle));
+            redraw();
+        }
+    });
+    if(tour){
+        let tap;
+        canvas.addEventListener('pointerdown',e=>{
+            tap=points.size===1&&e.button===0?[e.offsetX,e.offsetY]:null;
+        });
+        canvas.addEventListener('pointermove',e=>{
+            if(tap&&Math.hypot(e.offsetX-tap[0],e.offsetY-tap[1])>7)tap=null;
+        });
+        canvas.addEventListener('pointerup',e=>{
+            if(!tap||!points.has(e.pointerId))return;
+            tap=null;
+            const a=(e.offsetX-x)/z,b=(e.offsetY-y)/z;
+            tour.tap(a*Math.cos(angle)+b*Math.sin(angle),b*Math.cos(angle)-a*Math.sin(angle),z);
+        },true);
+        center.addEventListener('click',()=>tour.resume(),true);
+        locate.addEventListener('click',()=>tour.resume(),true);
+    }
+    day.onchange=()=>{tour?.changeDay();load()};
     new ResizeObserver(resize).observe(canvas);
     focus=-2;resize();load();
 })();

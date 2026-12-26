@@ -48,7 +48,10 @@ footer{padding:3px 6px}
 <body>
 <header>
 <a href="/c109" aria-label="回 C109" title="回 C109"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 19-7-7 7-7M5 12h14"/></svg></a>
-<strong>C109 全館圖</strong>
+<strong><?= isset($live) ? 'C109 巡迴' : 'C109 全館圖' ?></strong>
+<?php if (isset($live)): ?>
+<button id="compass" aria-label="指南針" title="指南針" aria-pressed="false">方位</button>
+<?php endif ?>
 <button id="locate" aria-pressed="false">定位</button>
 <select aria-label="日期"><option value="1">1日目</option><option value="2">2日目</option><option value="3" selected>3日目</option></select>
 </header>
@@ -69,6 +72,9 @@ footer{padding:3px 6px}
 <button id="minus" title="縮小" aria-label="縮小">−</button>
 </aside>
 </main>
+<?php if (isset($live)): ?>
+<?= view('c109/live', ['live'=>$live]) ?>
+<?php endif ?>
 <footer><a id="google" href="https://www.google.com/maps/dir/?api=1&amp;destination=Tokyo%20Big%20Sight%2C%20Ariake%2C%20Tokyo%2C%20Japan&amp;travelmode=walking" target="_blank" rel="noopener noreferrer">Google Maps 步行到會場 ↗</a>
 <span><b>橘線：西往東</b> 通道與定位為估算，依現場引導 · <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル加工</a></span></footer>
 <script src="/assets/venue109.js?v=<?= filemtime(FCPATH.'assets/venue109.js') ?>"></script>

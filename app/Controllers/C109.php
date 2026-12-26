@@ -505,6 +505,43 @@ class C109 extends BaseController
         ]);
     }
 
+    public function live(): string
+    {
+        $this->response->setHeader('Cache-Control', 'private, no-store');
+        $db = db_connect();
+        $known = $db->table('c109_circles c108')
+            ->join('circles c', $this->circleJoinCondition())
+            ->select('c108.day, c108.map_filename, c108.block_id, c108.block_name, c108.space_no, c108.space_no_sub, c108.xpos2, c108.ypos2, c108.position_label, c108.wcid, c108.circle_name, c108.pen_name, c.is_tracked, c.priority, c.note')
+            ->where('c108.xpos2 IS NOT NULL', null, false)
+            ->where('c108.ypos2 IS NOT NULL', null, false)
+            ->get()->getResultArray();
+        $groups = $live = [];
+        foreach ($known as $row) {
+            $groups[$row['day']][$row['map_filename']][] = $row;
+        }
+        foreach ($groups as $day => $maps) {
+            foreach ($maps as $map => $rows) {
+                $image = $this->mapImage((string) $day, $map);
+                if (!$image) {
+                    continue;
+                }
+                $image['position_rows'] = $this->mapPositionRows($db, (string) $day, $map);
+                $points = self::markerPositions($rows, $image);
+                foreach ($rows as $i => $row) {
+                    $live[] = [
+                        'day'=>(int) $day, 'map'=>$map, 'id'=>$row['wcid'],
+                        'u'=>$points[$i]['left'] / $image['width'],
+                        'v'=>$points[$i]['top'] / $image['height'],
+                        'booth'=>mb_convert_kana($row['block_name'], 'a') . sprintf('%02d', $row['space_no']) . $row['space_no_sub'],
+                        'name'=>$row['circle_name'], 'author'=>$row['pen_name'], 'note'=>$row['note'],
+                        'tracked'=>(bool) $row['is_tracked'], 'priority'=>$row['priority'] ?: 'normal',
+                    ];
+                }
+            }
+        }
+        return view('c109/venue', ['live'=>$live]);
+    }
+
     public function exportMap(?string $key = null): string
     {
         // Keep the original day-three preview links working.

@@ -66,6 +66,7 @@ $routes->get('c109', 'C109::index');
 $routes->post('c109/circles/(:num)/preferences', 'C109::saveLocalCircle/$1', ['filter' => ['adminauth', 'csrf']]);
 $routes->get('c109/sensors', 'Venue109::sensors', ['filter' => 'adminauth']);
 $routes->get('c109/venue', 'Venue109::index', ['filter' => 'adminauth']);
+$routes->get('c109/live', 'C109::live', ['filter' => 'adminauth']);
 $routes->get('c109/map', 'C109::map');
 $routes->get('c109/export-map', 'C109::exportMap', ['filter' => 'adminauth']);
 $routes->get('c109/print-(e7|e123|w12|s12)', 'C109::exportMap/$1', ['filter' => 'adminauth']);
