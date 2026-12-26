@@ -91,7 +91,9 @@ A4 <?= $portrait ? '直向' : '橫向' ?>　<span id="state">載入中</span>
 </nav>
 <?php foreach ($zones as $zone => $rows):
     [$labelTitle, $x, $y, $w, $h] = $panels[$zone];
-    $tracked = array_filter($rows, static fn($r) => !empty($r['is_tracked']));
+    $checklist = array_filter($rows, static fn($r) =>
+        !empty($r['is_tracked']) || in_array($r['priority'] ?? '', ['must', 'high'], true)
+    );
 ?>
 <section>
 <header>
@@ -99,7 +101,7 @@ A4 <?= $portrait ? '直向' : '橫向' ?>　<span id="state">載入中</span>
 <?php foreach (['known'=>'買過／普通','high'=>'優先','must'=>'必看','ignore'=>'忽略','blacklist'=>'黑名單'] as $key=>$label): ?>
 <span><i class="<?= $key ?>" style="background:<?= $colors[$key] ?>99"></i><?= $label ?></span>
 <?php endforeach ?>
-<span>粗框追蹤 <?= count($tracked) ?> ／ 標記 <?= count($rows) ?></span>
+<span>清單 <?= count($checklist) ?> ／ 標記 <?= count($rows) ?></span>
 <small></small>
 </header>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="<?= "$x $y $w $h" ?>" style="max-width:<?= 242*$w/$h ?>mm" overflow="hidden">
@@ -117,7 +119,7 @@ A4 <?= $portrait ? '直向' : '橫向' ?>　<span id="state">載入中</span>
 <?php endforeach ?>
 </svg>
 <ul>
-<?php foreach ($tracked as $row): $key = CirclePriority::mapKey($row); ?>
+<?php foreach ($checklist as $row): $key = CirclePriority::mapKey($row); ?>
 <li class="<?= $key ?>"><b style="border-color:<?= $colors[$key] ?>"><?= esc(mb_convert_kana($row['block_name'],'a').sprintf('%02d',$row['space_no']).$row['space_no_sub']) ?>
 <?php if (isset(CirclePriority::OPTIONS[$key])): ?><span class="rank"><?= CirclePriority::OPTIONS[$key] ?></span><?php endif ?>
 </b>
@@ -198,7 +200,7 @@ window.addEventListener('load',async()=>{
             if(list.getBoundingClientRect().bottom>page.getBoundingClientRect().bottom-1){
                 const next=document.createElement('section');
                 next.append(sheet.querySelector('header').cloneNode(true));
-                next.querySelector('strong').append('　追蹤續表');
+                next.querySelector('strong').append('　清單續表');
                 list=document.createElement('ul');
                 next.append(list);
                 page.after(next);
